@@ -1,0 +1,224 @@
+import * as DialogPrimitive from '@radix-ui/react-dialog'
+import {
+  BarChart3,
+  CalendarDays,
+  Clock,
+  Home,
+  Layers,
+  Menu,
+  Monitor,
+  Moon,
+  Settings,
+  ShieldCheck,
+  Sun,
+  Users,
+  X,
+} from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { NavLink } from 'react-router'
+import { useTheme, type ThemePreference } from '@/app/theme-context'
+import { cn } from '@/lib/cn'
+
+interface NavItem {
+  to: string
+  label: string
+  icon: typeof Home
+  devOnly?: boolean
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { to: '/', label: 'Overview', icon: Home },
+  { to: '/calendar', label: 'History', icon: CalendarDays },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/prayer-times', label: 'Prayer Times', icon: Clock },
+  { to: '/community', label: 'Community', icon: Users },
+  { to: '/settings', label: 'Privacy & Settings', icon: Settings },
+  ...(import.meta.env.DEV
+    ? [{ to: '/dev/showcase', label: 'UI Showcase (Dev)', icon: Layers, devOnly: true }]
+    : []),
+]
+
+function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <nav aria-label="Primary navigation" className="flex flex-1 flex-col gap-1 px-3 py-4">
+      {NAV_ITEMS.map((item) => {
+        const Icon = item.icon
+        return (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.to === '/'}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              cn(
+                'flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring',
+                isActive
+                  ? 'bg-primary-subtle text-primary-text'
+                  : 'text-text-muted hover:bg-surface-subtle hover:text-text',
+              )
+            }
+          >
+            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{item.label}</span>
+          </NavLink>
+        )
+      })}
+    </nav>
+  )
+}
+
+function ThemeToggle() {
+  const { theme, setTheme } = useTheme()
+
+  const options: { value: ThemePreference; label: string; icon: typeof Sun }[] = [
+    { value: 'light', label: 'Light theme', icon: Sun },
+    { value: 'dark', label: 'Dark theme', icon: Moon },
+    { value: 'system', label: 'System theme', icon: Monitor },
+  ]
+
+  return (
+    <div
+      role="group"
+      aria-label="Theme preference"
+      className="inline-flex items-center rounded-[var(--radius-control)] border border-border bg-surface-subtle p-0.5"
+    >
+      {options.map(({ value, label, icon: Icon }) => {
+        const active = theme === value
+        return (
+          <button
+            key={value}
+            type="button"
+            aria-label={label}
+            aria-pressed={active}
+            onClick={() => setTheme(value)}
+            className={cn(
+              'inline-flex h-9 w-9 items-center justify-center rounded-[6px] transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
+              active
+                ? 'bg-surface text-primary-text shadow-[var(--shadow-sm)]'
+                : 'text-text-muted hover:text-text',
+            )}
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function BrandMark() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-primary text-primary-foreground">
+        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+      </div>
+      <div className="min-w-0">
+        <span className="block truncate text-sm font-semibold tracking-tight text-text">
+          Namaz Together
+        </span>
+        <span className="block truncate text-xs text-text-muted">Private &amp; consent-first</span>
+      </div>
+    </div>
+  )
+}
+
+export function AppShell({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string
+  subtitle?: string
+  children: ReactNode
+}) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  return (
+    <div className="min-h-dvh bg-bg text-text">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[var(--radius-control)] focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+      >
+        Skip to main content
+      </a>
+
+      <div className="flex min-h-dvh">
+        {/* Desktop fixed 240px sidebar */}
+        <aside
+          aria-label="Sidebar"
+          className="hidden w-60 shrink-0 flex-col border-r border-border bg-surface lg:flex"
+        >
+          <div className="flex h-16 items-center border-b border-border px-4">
+            <BrandMark />
+          </div>
+          <SidebarNav />
+          <div className="border-t border-border p-4">
+            <p className="text-xs text-text-muted">
+              Phase 1 Foundation &middot; Sharing off by default
+            </p>
+          </div>
+        </aside>
+
+        {/* Main workspace column */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-surface px-4 lg:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              {/* Mobile / tablet drawer trigger */}
+              <DialogPrimitive.Root open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+                <DialogPrimitive.Trigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Open navigation menu"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-border bg-surface text-text hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-focus-ring lg:hidden cursor-pointer"
+                  >
+                    <Menu className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </DialogPrimitive.Trigger>
+                <DialogPrimitive.Portal>
+                  <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/45 lg:hidden" />
+                  <DialogPrimitive.Content
+                    aria-describedby={undefined}
+                    className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-surface shadow-[var(--shadow-md)] focus:outline-none lg:hidden"
+                  >
+                    <DialogPrimitive.Title className="sr-only">
+                      Navigation menu
+                    </DialogPrimitive.Title>
+                    <div className="flex h-16 items-center justify-between border-b border-border px-4">
+                      <BrandMark />
+                      <DialogPrimitive.Close
+                        aria-label="Close navigation menu"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] text-text-muted hover:bg-surface-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
+                      >
+                        <X className="h-5 w-5" aria-hidden="true" />
+                      </DialogPrimitive.Close>
+                    </div>
+                    <SidebarNav onNavigate={() => setMobileMenuOpen(false)} />
+                  </DialogPrimitive.Content>
+                </DialogPrimitive.Portal>
+              </DialogPrimitive.Root>
+
+              <div className="min-w-0">
+                <h1 className="truncate text-lg font-semibold tracking-tight text-text sm:text-xl">
+                  {title}
+                </h1>
+                {subtitle ? (
+                  <p className="hidden truncate text-xs text-text-muted sm:block">{subtitle}</p>
+                ) : null}
+              </div>
+            </div>
+
+            <ThemeToggle />
+          </header>
+
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 focus:outline-none lg:px-6"
+          >
+            {children}
+          </main>
+        </div>
+      </div>
+    </div>
+  )
+}

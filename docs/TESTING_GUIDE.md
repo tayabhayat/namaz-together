@@ -1,0 +1,8 @@
+# Verification & Testing Guide
+
+- **Unit (`Vitest`):** Local date/timezone boundaries (midnight, DST, leap day, timezone change), status transitions, streak & consistency calculations (zero-eligible days, excused exclusions, unlogged vs missed), Zod schemas, Adhan JS prayer calculation methods.
+- **Integration (Local Supabase + Postgres):** Clean-reset migrations `001–008`, direct REST/RPC authorization tests bypassing the frontend across `anon`, `Member A`, `Member B`, blocked accounts, revoked consent, expired/reused invite tokens, non-members, and `Admin` (verifying zero admin access to raw `prayer_logs`/`qaza_records`), duplicate write idempotency, invite concurrency races, and private `avatars` storage policies.
+- **E2E (`Playwright` + `@axe-core/playwright`):** Invite-only signup (email & OAuth flow), login/reset, onboarding, daily log/edit/reload, history, granular consent & revocation, circles join/leave/transfer, Qaza, announcements, account export/delete, and admin denial. Synthetic fixtures only.
+- **Browser & Viewport Matrix:** Chromium, Firefox, WebKit across all **8 approved widths**: `320px, 375px, 390px, 768px, 1024px, 1280px, 1440px, 1920px`. Verify zero horizontal overflow, no overlapping elements, responsive sidebar/drawer navigation, WCAG 2.2 AA contrast in light & dark themes, keyboard focus, and `prefers-reduced-motion`.
+- **Performance:** Target LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1 on representative mobile network; measure rather than assert.
+- **CI Scripts:** `npm run lint`, `npm run typecheck`, `npm run test`, `npm run build`, `npm run test:e2e`. Record actual commands and output in `docs/PROGRESS.md`.

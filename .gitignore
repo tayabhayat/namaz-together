@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Production build
+dist/
+dist-ssr/
+
+# Local environment secrets (never commit)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Original backup archive & temporary research/artifacts
+Namaz-Together-Development-Kit.zip
+.tmp/
+verification-artifacts/
+playwright-report/
+test-results/
+coverage/
+
+# Supabase local runtime
+supabase/.branches
+supabase/.temp
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea/
+

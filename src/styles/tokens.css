@@ -1,0 +1,52 @@
+/* Verified WCAG 2.2 AA Light & Dark Design Tokens — Namaz Together */
+
+:root {
+  --bg: #f7f8f7;
+  --surface: #ffffff;
+  --surface-subtle: #f0f3f1;
+  --text: #17221d;
+  --text-muted: #4b5b53;
+  --border: #d6dfd9;
+  --border-strong: #73857b;
+  --primary: #1f634a;
+  --primary-hover: #18513c;
+  --primary-text: #1f634a;
+  --primary-foreground: #ffffff;
+  --primary-subtle: #e7f2ed;
+  --danger: #a12d36;
+  --danger-hover: #87232b;
+  --danger-text: #a12d36;
+  --danger-foreground: #ffffff;
+  --danger-subtle: #fbecef;
+  --warning: #8a5600;
+  --warning-subtle: #fdf4e3;
+  --focus-ring: #1f634a;
+  --shadow-sm: 0 1px 2px 0 rgb(23 34 29 / 0.05);
+  --shadow-md: 0 4px 12px -2px rgb(23 34 29 / 0.08);
+}
+
+.dark {
+  --bg: #111815;
+  --surface: #18211d;
+  --surface-subtle: #202c27;
+  --text: #f1f5f2;
+  --text-muted: #a8b5ad;
+  --border: #28352f;
+  --border-strong: #6b8075;
+  --primary: #1e6b4f;
+  --primary-hover: #247d5d;
+  --primary-text: #5cc29a;
+  --primary-foreground: #ffffff;
+  --primary-subtle: #1a332a;
+  --danger: #a8323b;
+  --danger-hover: #be3a44;
+  --danger-text: #f07a82;
+  --danger-foreground: #ffffff;
+  --danger-subtle: #33191c;
+  --warning: #e5b04c;
+  --warning-subtle: #2e2514;
+  --focus-ring: #5cc29a;
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.25);
+  --shadow-md: 0 6px 16px -2px rgb(0 0 0 / 0.35);
+}
+

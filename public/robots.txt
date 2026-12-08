@@ -1,0 +1,13 @@
+User-agent: *
+Disallow: /dashboard
+Disallow: /calendar
+Disallow: /analytics
+Disallow: /community
+Disallow: /u/
+Disallow: /circles
+Disallow: /challenges
+Disallow: /qaza
+Disallow: /notifications
+Disallow: /settings
+Disallow: /admin
+
