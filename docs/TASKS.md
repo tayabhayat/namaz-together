@@ -5,9 +5,9 @@ Execute sequentially; each task is a separate reviewable change. All tasks start
 - [x] P01 — Confirm open decisions and release scope. Acceptance: relevant specification met, automated checks pass, evidence recorded.
 - [x] P02 — Initialize Git repository and Vite TypeScript scaffold. Acceptance: relevant specification met, automated checks pass, evidence recorded.
 - [x] P03 — Pin dependencies and configure lint/typecheck/test scripts. Acceptance: relevant specification met, automated checks pass, evidence recorded.
-- [x] P04 — Create design tokens and responsive shell. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P04 — Create design tokens and responsive shell. Acceptance: relevant specification met, automated checks pass, evidence recorded. *(Verified locally; visual direction awaiting owner approval)*
 - [ ] P05 — Set up local Supabase and generated types. Acceptance: relevant specification met, automated checks pass, evidence recorded. *(BLOCKED: Docker socket permission denied for current user)*
-- [x] P06 — Configure CI and preview deployment. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [ ] P06 — Configure CI and preview deployment. Acceptance: relevant specification met, automated checks pass, evidence recorded. *(Configured locally; live CI run and preview deployment NOT verified)*
 
 Gate: review phase behavior, security boundaries and unresolved blockers before continuing.
 

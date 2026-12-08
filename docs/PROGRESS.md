@@ -1,15 +1,50 @@
 # Progress Ledger
 
-> **Current Phase:** Phase 1 — Foundation (`P01–P06`) — Awaiting Owner Checkpoint Review  
-> **Honest Status:** `P01`, `P02`, `P03`, `P04`, `P06` verified and complete. **`P05` is BLOCKED** by local Docker socket permissions (`permission denied` on `/var/run/docker.sock`); local Supabase configuration (`supabase/config.toml`) and placeholder types (`src/types/database.ts`) are in place, but `supabase start` and live type generation have not run yet.
+> **Phase 1 status: NOT complete.** P05 is blocked, live CI/preview is unverified, and the visual direction is awaiting owner approval.
 
-| Task | Date | Status | Actual Verification Evidence |
-|---|---|---|---|
-| `P00` Planning | 2026-12-08 | Done | Pre-development audit completed (`RESEARCH.md`, `SKILLS_REGISTRY.md`, `DEPENDENCY_REGISTRY.md`, `IMPLEMENTATION_PLAN.md`). |
-| `P01` Decisions, Doc Gaps & Skills | 2026-12-08 | Done | Updated `DECISIONS.md`, `DESIGN_SYSTEM.md` (mathematically verified WCAG 2.2 AA light/dark ratios 6.13:1–16.38:1), `PRIVACY_RULES.md` (5-category granular consent), `AUTHENTICATION.md` (invite-only + admin toggle, Email & Google OAuth), `SECURITY_RULES.md`, `DATABASE_SCHEMA.md`, `API_CONTRACTS.md`, `FEATURE_SPECIFICATIONS.md`, `TESTING_GUIDE.md` (8 viewports), `PRAYER_LOGIC.md`. Audited and installed 8 official third-party skills + 3 custom project skills into `.agents/skills/` with pinned commit SHAs in `SKILLS_REGISTRY.md`. |
-| `P02` Git Init & Vite TS Scaffold | 2026-12-08 | Done | Promoted kit to workspace root, retained backup ZIP untracked in `.gitignore`, initialized Git on `main`, scaffolded Vite 6 + React 19 + TypeScript 5.9 strict + Tailwind CSS 4.3 (`@tailwindcss/vite`). |
-| `P03` Pin Dependencies & Scripts | 2026-12-08 | Done | `npm install` + `package-lock.json` committed with 0 overrides. Upgraded `vitest@5.1.2` and `zod@4.6.7` so `npm audit` reports **0 vulnerabilities**. Configured `eslint.config.js` (`jsx-a11y`, `react-hooks`, `typescript-eslint`), `.prettierrc`, `vitest.config.ts`, `playwright.config.ts`. Verified: `npm run typecheck` (0 errors), `npm run lint` (0 errors, 0 warnings), `npm run test` (5/5 passed), `npm run build` (clean `dist/`). |
-| `P04` Design Tokens, UI Kit & Responsive Shell | 2026-12-08 | Done | Built `src/styles/tokens.css`, `globals.css`, `ThemeProvider` (light/dark/system), `ErrorBoundary`, accessible UI primitives (`Button`, `Card`, `Badge`, `Input`, `Label`, `FormField`, `Switch`, `Table`, `Progress`, `Dialog`, `Skeleton`, `EmptyState`, `ErrorState`, `Toaster`), `AppShell` (240px desktop sidebar + mobile Radix Dialog drawer + skip link), and dev-only `/dev/showcase` (verified stripped from production `dist/`). **Playwright (`npx playwright test`):** **9/9 passed** — 0 overflow across all 8 widths (`320, 375, 390, 768, 1024, 1280, 1440, 1920`), **0 axe-core WCAG 2.2 AA violations** in light & dark themes, 0 console errors, 0 failed requests, keyboard Escape drawer close, `prefers-reduced-motion` honored, 6 full-page screenshots captured and visually inspected in `verification-artifacts/phase-1/`. |
-| `P05` Local Supabase & Typegen | 2026-12-08 | **BLOCKED** | Created `supabase/config.toml` and placeholder `src/types/database.ts`. Running `docker info` failed with `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`. Requires owner to grant user Docker socket access (`sudo usermod -aG docker $USER` + re-login) before running `npx supabase start` and `supabase gen types`. |
-| `P06` CI & Preview Config | 2026-12-08 | Done | Created `.github/workflows/ci.yml` (`npm ci`, `typecheck`, `lint`, `test`, `build`, `npm audit --audit-level=high`) and `vercel.json` (SPA rewrite + `CSP`, `X-Frame-Options: DENY`, `Referrer-Policy`, `X-Content-Type-Options: nosniff`, `Permissions-Policy`). Live preview deployment deferred until owner creates GitHub repo & Vercel project and approves deploy. |
-| `P07` onward | — | Not started | Awaiting Phase 1 checkpoint approval & Docker access for `P05`. |
+## Status legend
+
+| Label | Meaning |
+|---|---|
+| **Verified locally** | Implemented, with acceptance checks executed on this machine and actual output recorded |
+| **Configured, not externally verified** | Files exist and pass local checks, but the external system (GitHub Actions, Vercel, Google) has never run them |
+| **Blocked** | Cannot proceed until a named prerequisite is resolved |
+| **Deferred** | Intentionally postponed to a later task/phase, by decision |
+| **Not started** | No work done |
+
+## Task ledger
+
+| Task | Status | Evidence / notes |
+|---|---|---|
+| P00 Planning audit | Verified locally | `docs/RESEARCH.md`, `docs/IMPLEMENTATION_PLAN.md` (2026-12-08) |
+| P01 Decisions, doc gaps, skills | Verified locally | Docs updated; 8 third-party + 3 custom skills in `.agents/skills/`. 2026-12-08 follow-up: upstream LICENSE files added for shadcn, supabase, accessibility and performance; NOTICE files added for the 3 Vercel skills (upstream has no LICENSE file at the pinned commit). See `docs/SKILLS_REGISTRY.md` |
+| P02 Git + Vite scaffold | Verified locally | Git `main`; root commit `8d65ed6`; ZIP retained and git-ignored |
+| P03 Dependencies + scripts | Verified locally | See 2026-12-08 re-verification below |
+| P04 Tokens + responsive shell | Verified locally; **visual direction awaiting owner approval** | Playwright 9/9; 6 screenshots in `verification-artifacts/phase-1/`. Automated checks don't replace design review |
+| P05 Local Supabase + types | **Blocked** | 2026-12-08 21:38: `/var/run/docker.sock` is `root:docker 0660`. `getent group docker` → `docker:x:966:` (no members); `id -nG sudozen` → `sudozen wheel wireshark ollama`. `docker version` → `permission denied`. The permission fix has not taken effect. `supabase/config.toml` is a draft only and will be regenerated with the current CLI (`supabase@3.5.0` on npm) once Docker works. `src/types/database.ts` is still a placeholder |
+| P06 CI + preview config | **Configured, not externally verified** | `.github/workflows/ci.yml` and `vercel.json` exist. No GitHub remote, no Actions run, no Vercel project, no preview deploy. CSP weaknesses found in review (see `docs/PHASE_2_PLAN.md` §6) |
+| P07–P12 | Not started | Plan: `docs/PHASE_2_PLAN.md`. Waiting on P05 + visual approval + authorization |
+| P13–P42 | Not started | — |
+
+## 2026-12-08 Phase 1 re-verification (actual results)
+
+| Check | Command | Result |
+|---|---|---|
+| Reproducible install | `npm ci` | added 479 packages, **0 vulnerabilities** |
+| Lockfile vs installed | node script comparing `package-lock.json` to `node_modules/*/package.json` | **All 43 direct deps match** |
+| Peer/tree integrity | `npm ls --depth=0` | No invalid/missing/unmet entries |
+| Typecheck | `npm run typecheck` | exit 0 |
+| Lint | `npm run lint` | exit 0, 0 warnings |
+| Unit tests | `npm run test` | 5/5 passed |
+| Build | `npm run build` | exit 0; JS 133.19 kB gzip, CSS 7.50 kB gzip; dev showcase absent from `dist/` |
+| E2E | `npx playwright test` | **9/9 passed** (8 widths + axe light/dark + drawer keyboard + reduced motion); screenshots regenerated 21:41 |
+| Audit | `npm audit` | 0 vulnerabilities |
+| Git status | `git status --short` | Clean before this ledger update |
+| Secret scan | `git ls-files` pattern scan + `git grep` for `sb_secret_`, `service_role`, JWT prefixes, private-key headers, AWS keys | Only `.env.example` (empty values) is tracked; **no secrets found** |
+| Ignored artifacts | `git check-ignore` | ZIP and `verification-artifacts/` ignored |
+
+## Known limitations
+
+- Screenshots and E2E cover Chromium only. Firefox/WebKit are planned per `TESTING_GUIDE.md` but not yet run.
+- `vercel.json` CSP still contains `script-src 'unsafe-inline'` and `img-src https:`. A fix is planned in Phase 2 (§6 of the plan).
+- `/` currently shows a Phase 1 overview page, not the final landing page.
