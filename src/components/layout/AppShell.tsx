@@ -5,6 +5,8 @@ import {
   Clock,
   Home,
   Layers,
+  Lock,
+  LogOut,
   Menu,
   Monitor,
   Moon,
@@ -15,8 +17,9 @@ import {
   X,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { NavLink } from 'react-router'
+import { NavLink, useNavigate } from 'react-router'
 import { useTheme, type ThemePreference } from '@/app/theme-context'
+import { useAuth } from '@/features/auth/auth-context'
 import { cn } from '@/lib/cn'
 
 interface NavItem {
@@ -32,7 +35,8 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/prayer-times', label: 'Prayer Times', icon: Clock },
   { to: '/community', label: 'Community', icon: Users },
-  { to: '/settings', label: 'Privacy & Settings', icon: Settings },
+  { to: '/settings', label: 'Profile & Settings', icon: Settings },
+  { to: '/settings/privacy', label: 'Privacy & Sharing', icon: Lock },
   ...(import.meta.env.DEV
     ? [{ to: '/dev/showcase', label: 'UI Showcase (Dev)', icon: Layers, devOnly: true }]
     : []),
@@ -47,7 +51,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           <NavLink
             key={item.to}
             to={item.to}
-            end={item.to === '/'}
+            end={item.to === '/' || item.to === '/settings'}
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
@@ -122,6 +126,32 @@ function BrandMark() {
   )
 }
 
+function SidebarFooter({ onAfterSignOut }: { onAfterSignOut?: () => void }) {
+  const { session, signOut } = useAuth()
+  const navigate = useNavigate()
+
+  return (
+    <div className="border-t border-border p-4 space-y-2">
+      {session ? (
+        <button
+          type="button"
+          onClick={() =>
+            void signOut().then(() => {
+              onAfterSignOut?.()
+              navigate('/login', { replace: true })
+            })
+          }
+          className="flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-control)] px-3 text-sm font-medium text-text-muted transition-colors hover:bg-surface-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
+        >
+          <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>Sign out</span>
+        </button>
+      ) : null}
+      <p className="text-xs text-text-muted">Private &middot; Sharing off by default</p>
+    </div>
+  )
+}
+
 export function AppShell({
   title,
   subtitle,
@@ -152,11 +182,7 @@ export function AppShell({
             <BrandMark />
           </div>
           <SidebarNav />
-          <div className="border-t border-border p-4">
-            <p className="text-xs text-text-muted">
-              Phase 1 Foundation &middot; Sharing off by default
-            </p>
-          </div>
+          <SidebarFooter />
         </aside>
 
         {/* Main workspace column */}
@@ -193,6 +219,7 @@ export function AppShell({
                       </DialogPrimitive.Close>
                     </div>
                     <SidebarNav onNavigate={() => setMobileMenuOpen(false)} />
+                    <SidebarFooter onAfterSignOut={() => setMobileMenuOpen(false)} />
                   </DialogPrimitive.Content>
                 </DialogPrimitive.Portal>
               </DialogPrimitive.Root>

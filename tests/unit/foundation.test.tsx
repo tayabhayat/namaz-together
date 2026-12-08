@@ -1,14 +1,40 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
-import { App } from '@/app/App'
+import { ThemeProvider } from '@/app/ThemeProvider'
+import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { EmptyState, ErrorState } from '@/components/ui/states'
+import { AuthContext, type AuthContextValue } from '@/features/auth/auth-context'
+
+const TEST_AUTH: AuthContextValue = {
+  session: null,
+  user: null,
+  accountState: null,
+  isLoading: false,
+  refreshAccountState: async () => null,
+  signOut: async () => {},
+}
+
+function renderShell() {
+  return render(
+    <ThemeProvider>
+      <AuthContext.Provider value={TEST_AUTH}>
+        <MemoryRouter>
+          <AppShell title="Namaz Together" subtitle="Test subtitle">
+            <p>Main content</p>
+          </AppShell>
+        </MemoryRouter>
+      </AuthContext.Provider>
+    </ThemeProvider>,
+  )
+}
 
 describe('Phase 1 UI Foundation', () => {
   it('renders the responsive application shell and overview', () => {
-    render(<App />)
+    renderShell()
     expect(screen.getByRole('heading', { level: 1, name: 'Namaz Together' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Skip to main content' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument()
@@ -16,7 +42,7 @@ describe('Phase 1 UI Foundation', () => {
 
   it('toggles between light and dark themes via accessible buttons', async () => {
     const user = userEvent.setup()
-    render(<App />)
+    renderShell()
 
     const darkBtn = screen.getByRole('button', { name: 'Dark theme' })
     await user.click(darkBtn)
@@ -57,4 +83,3 @@ describe('Phase 1 UI Foundation', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 })
-

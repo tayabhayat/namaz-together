@@ -169,3 +169,4 @@ Current `vercel.json` CSP (Phase 1) has these weaknesses:
 3. **Google OAuth local testing:** a Google Cloud OAuth client (free) is needed to verify the real round-trip. Without it, Google parity is verified only at the database level (scenario #6).
 4. Decision: Before-User-Created Auth Hook (recommended **no**, see §2).
 5. Decision: move a minimal `admin_roles` table into Migration 001 (recommended **yes**, see §2).
+

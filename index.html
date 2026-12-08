@@ -9,23 +9,10 @@
     />
     <meta name="robots" content="noindex, nofollow" />
     <title>Namaz Together</title>
-    <script>
-      // Prevent flash of unstyled theme before React hydrates
-      (function () {
-        try {
-          var stored = localStorage.getItem('nt-theme');
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var resolved = stored === 'dark' || (stored !== 'light' && prefersDark) ? 'dark' : 'light';
-          if (resolved === 'dark') {
-            document.documentElement.classList.add('dark');
-          }
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

@@ -4,6 +4,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
 import { MotionConfig } from 'motion/react'
 import { ErrorBoundary } from '@/app/ErrorBoundary'
+import { RequireActiveMember, RequireSession } from '@/app/guards/RouteGuards'
 import { ThemeProvider } from '@/app/ThemeProvider'
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +13,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/states'
 import { Toaster } from '@/components/ui/toaster'
+import { AuthProvider } from '@/features/auth/AuthProvider'
+import { AuthCallbackPage } from '@/features/auth/pages/AuthCallbackPage'
+import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage'
+import { InvitePage } from '@/features/auth/pages/InvitePage'
+import { LoginPage } from '@/features/auth/pages/LoginPage'
+import { OnboardingPage } from '@/features/auth/pages/OnboardingPage'
+import { RegisterPage } from '@/features/auth/pages/RegisterPage'
+import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
+import { SuspendedPage } from '@/features/auth/pages/SuspendedPage'
+import { UnauthorizedPage } from '@/features/auth/pages/UnauthorizedPage'
+import { VerifyEmailPage } from '@/features/auth/pages/VerifyEmailPage'
+import { PrivacySettingsPage } from '@/features/settings/pages/PrivacySettingsPage'
+import { ProfileSettingsPage } from '@/features/settings/pages/ProfileSettingsPage'
 import { queryClient } from '@/lib/query-client'
 
 const DevDesignShowcasePage = import.meta.env.DEV
@@ -22,7 +36,7 @@ function FoundationOverviewPage() {
   return (
     <AppShell
       title="Namaz Together"
-      subtitle="Phase 1 Foundation — Design system, responsive shell, and security architecture ready"
+      subtitle="Private, consent-based daily prayer tracking for friends and family"
     >
       <div className="space-y-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -37,11 +51,14 @@ function FoundationOverviewPage() {
                 strictly private.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex flex-wrap items-center justify-between gap-2">
               <Badge variant="completed">
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Deny-by-default RLS planned
+                Deny-by-default RLS
               </Badge>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/settings/privacy">Privacy settings</Link>
+              </Button>
             </CardContent>
           </Card>
 
@@ -52,12 +69,12 @@ function FoundationOverviewPage() {
                 <ShieldCheck className="h-4 w-4 text-primary-text" aria-hidden="true" />
               </div>
               <CardDescription>
-                Built for friends and family with single-use expiring tokens and admin-controlled
+                Server-enforced membership with single-use expiring tokens and admin-controlled
                 registration mode.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Badge variant="neutral">Phase 2 Authentication</Badge>
+              <Badge variant="completed">Active Membership</Badge>
             </CardContent>
           </Card>
 
@@ -86,19 +103,12 @@ function FoundationOverviewPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Controlled Phased Rollout</CardTitle>
+            <CardTitle>Upcoming Modules</CardTitle>
             <CardDescription>
-              Application features are implemented sequentially after each phase gate review.
+              Daily prayer tracking, analytics, and community circles are scheduled for Phases 3–6.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5">
-              <p className="font-medium text-text">Phase 2 — Accounts &amp; Privacy</p>
-              <p className="mt-1 text-xs text-text-muted">
-                Invite-only signup, Email &amp; Google OAuth, onboarding, and granular privacy
-                controls.
-              </p>
-            </div>
             <div className="rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5">
               <p className="font-medium text-text">Phase 3 — Prayer Tracking</p>
               <p className="mt-1 text-xs text-text-muted">
@@ -107,9 +117,15 @@ function FoundationOverviewPage() {
               </p>
             </div>
             <div className="rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5">
-              <p className="font-medium text-text">Phases 4–6 — Community &amp; Ops</p>
+              <p className="font-medium text-text">Phase 4 — Community &amp; Circles</p>
               <p className="mt-1 text-xs text-text-muted">
-                Consented community summaries, private circles, Adhan timings, Qaza, and moderation.
+                Granular consented summaries, private prayer circles, follow/block, and reactions.
+              </p>
+            </div>
+            <div className="rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5">
+              <p className="font-medium text-text">Phases 5–6 — Prayer Times &amp; Ops</p>
+              <p className="mt-1 text-xs text-text-muted">
+                Adhan timings, private Qaza, reminders, announcements, export, and account deletion.
               </p>
             </div>
           </CardContent>
@@ -124,7 +140,7 @@ function PlannedPhaseRoute({ title, phase }: { title: string; phase: string }) {
     <AppShell title={title} subtitle={`Scheduled for ${phase}`}>
       <EmptyState
         title={`${title} is scheduled for ${phase}`}
-        description="This route is part of the verified application shell and will be implemented in its designated phase."
+        description="This route is protected by your active membership and will be implemented in its designated phase."
         action={
           <Button asChild variant="outline" size="sm">
             <Link to="/">Return to Overview</Link>
@@ -140,54 +156,129 @@ export function App() {
     <ErrorBoundary>
       <ThemeProvider>
         <QueryClientProvider client={queryClient}>
-          <MotionConfig reducedMotion="user">
-            <BrowserRouter>
-              <Routes>
-                <Route path="/" element={<FoundationOverviewPage />} />
-                <Route
-                  path="/calendar"
-                  element={<PlannedPhaseRoute title="Prayer History" phase="Phase 3" />}
-                />
-                <Route
-                  path="/analytics"
-                  element={<PlannedPhaseRoute title="Analytics" phase="Phase 3" />}
-                />
-                <Route
-                  path="/prayer-times"
-                  element={<PlannedPhaseRoute title="Prayer Times" phase="Phase 5" />}
-                />
-                <Route
-                  path="/community"
-                  element={<PlannedPhaseRoute title="Community" phase="Phase 4" />}
-                />
-                <Route
-                  path="/settings"
-                  element={<PlannedPhaseRoute title="Privacy & Settings" phase="Phase 2" />}
-                />
-                {import.meta.env.DEV && DevDesignShowcasePage ? (
+          <AuthProvider>
+            <MotionConfig reducedMotion="user">
+              <BrowserRouter>
+                <Routes>
+                  {/* Public / Auth routes */}
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/invite" element={<InvitePage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/verify-email" element={<VerifyEmailPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="/auth/callback" element={<AuthCallbackPage />} />
+                  <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+                  {/* Authenticated lifecycle routes */}
                   <Route
-                    path="/dev/showcase"
+                    path="/onboarding"
                     element={
-                      <Suspense
-                        fallback={
-                          <div className="p-6">
-                            <Skeleton className="h-32 w-full" />
-                          </div>
-                        }
-                      >
-                        <DevDesignShowcasePage />
-                      </Suspense>
+                      <RequireSession>
+                        <OnboardingPage />
+                      </RequireSession>
                     }
                   />
-                ) : null}
-                <Route path="*" element={<FoundationOverviewPage />} />
-              </Routes>
-            </BrowserRouter>
-            <Toaster />
-          </MotionConfig>
+                  <Route
+                    path="/suspended"
+                    element={
+                      <RequireSession>
+                        <SuspendedPage />
+                      </RequireSession>
+                    }
+                  />
+
+                  {/* Active-member protected routes */}
+                  <Route
+                    path="/"
+                    element={
+                      <RequireActiveMember>
+                        <FoundationOverviewPage />
+                      </RequireActiveMember>
+                    }
+                  />
+                  <Route
+                    path="/settings"
+                    element={
+                      <RequireActiveMember>
+                        <ProfileSettingsPage />
+                      </RequireActiveMember>
+                    }
+                  />
+                  <Route
+                    path="/settings/privacy"
+                    element={
+                      <RequireActiveMember>
+                        <PrivacySettingsPage />
+                      </RequireActiveMember>
+                    }
+                  />
+                  <Route
+                    path="/calendar"
+                    element={
+                      <RequireActiveMember>
+                        <PlannedPhaseRoute title="Prayer History" phase="Phase 3" />
+                      </RequireActiveMember>
+                    }
+                  />
+                  <Route
+                    path="/analytics"
+                    element={
+                      <RequireActiveMember>
+                        <PlannedPhaseRoute title="Analytics" phase="Phase 3" />
+                      </RequireActiveMember>
+                    }
+                  />
+                  <Route
+                    path="/prayer-times"
+                    element={
+                      <RequireActiveMember>
+                        <PlannedPhaseRoute title="Prayer Times" phase="Phase 5" />
+                      </RequireActiveMember>
+                    }
+                  />
+                  <Route
+                    path="/community"
+                    element={
+                      <RequireActiveMember>
+                        <PlannedPhaseRoute title="Community" phase="Phase 4" />
+                      </RequireActiveMember>
+                    }
+                  />
+
+                  {/* Dev-only showcase (stripped from production bundle) */}
+                  {import.meta.env.DEV && DevDesignShowcasePage ? (
+                    <Route
+                      path="/dev/showcase"
+                      element={
+                        <Suspense
+                          fallback={
+                            <div className="p-6">
+                              <Skeleton className="h-32 w-full" />
+                            </div>
+                          }
+                        >
+                          <DevDesignShowcasePage />
+                        </Suspense>
+                      }
+                    />
+                  ) : null}
+
+                  <Route
+                    path="*"
+                    element={
+                      <RequireActiveMember>
+                        <FoundationOverviewPage />
+                      </RequireActiveMember>
+                    }
+                  />
+                </Routes>
+              </BrowserRouter>
+              <Toaster />
+            </MotionConfig>
+          </AuthProvider>
         </QueryClientProvider>
       </ThemeProvider>
     </ErrorBoundary>
   )
 }
-

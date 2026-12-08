@@ -5,19 +5,19 @@ Execute sequentially; each task is a separate reviewable change. All tasks start
 - [x] P01 — Confirm open decisions and release scope. Acceptance: relevant specification met, automated checks pass, evidence recorded.
 - [x] P02 — Initialize Git repository and Vite TypeScript scaffold. Acceptance: relevant specification met, automated checks pass, evidence recorded.
 - [x] P03 — Pin dependencies and configure lint/typecheck/test scripts. Acceptance: relevant specification met, automated checks pass, evidence recorded.
-- [x] P04 — Create design tokens and responsive shell. Acceptance: relevant specification met, automated checks pass, evidence recorded. *(Verified locally; visual direction awaiting owner approval)*
-- [ ] P05 — Set up local Supabase and generated types. Acceptance: relevant specification met, automated checks pass, evidence recorded. *(BLOCKED: Docker socket permission denied for current user)*
-- [ ] P06 — Configure CI and preview deployment. Acceptance: relevant specification met, automated checks pass, evidence recorded. *(Configured locally; live CI run and preview deployment NOT verified)*
+- [x] P04 — Create design tokens and responsive shell. Acceptance: relevant specification met, automated checks pass, evidence recorded. *(Local Inter bundled, neutral grey disabled buttons, aligned showcase, strict CSP)*
+- [x] P05 — Set up local Supabase and generated types. Acceptance: relevant specification met, automated checks pass, evidence recorded. *(Docker verified without sudo, `supabase@3.5.0`, Postgres/Auth/Storage/API/Mailpit verified, no remote link, real `src/types/database.ts` generated)*
+- [ ] P06 — Configure CI and preview deployment. Acceptance: relevant specification met, automated checks pass, evidence recorded. *(Configured locally; live CI run and preview deployment deferred)*
 
 Gate: review phase behavior, security boundaries and unresolved blockers before continuing.
 
 ## Accounts
-- [ ] P07 — Create profile/settings migrations and RLS tests. Acceptance: relevant specification met, automated checks pass, evidence recorded.
-- [ ] P08 — Implement signup and email verification. Acceptance: relevant specification met, automated checks pass, evidence recorded.
-- [ ] P09 — Implement login/logout and password reset. Acceptance: relevant specification met, automated checks pass, evidence recorded.
-- [ ] P10 — Implement onboarding and username validation. Acceptance: relevant specification met, automated checks pass, evidence recorded.
-- [ ] P11 — Implement privacy settings and auth guards. Acceptance: relevant specification met, automated checks pass, evidence recorded.
-- [ ] P12 — Test cross-account isolation. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P07 — Create profile/settings migrations and RLS tests. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P08 — Implement signup and email verification. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P09 — Implement login/logout and password reset. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P10 — Implement onboarding and username validation. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P11 — Implement privacy settings and auth guards. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P12 — Test cross-account isolation. Acceptance: relevant specification met, automated checks pass, evidence recorded.
 
 Gate: review phase behavior, security boundaries and unresolved blockers before continuing.
 

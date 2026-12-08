@@ -1,0 +1,55 @@
+const SAFE_ERROR_MESSAGES: Record<string, string> = {
+  invite_invalid: 'This invitation code is invalid, expired, or has already been used.',
+  invite_required: 'Registration is currently invite-only. Please enter a valid invitation code.',
+  rate_limited: 'Too many attempts. Please wait before trying again.',
+  email_not_verified: 'Please verify your email address before continuing.',
+  username_taken: 'That username is already taken. Please choose another.',
+  invalid_username:
+    'Username must be 3–30 lowercase letters, numbers, or underscores, and not a reserved word.',
+  invalid_display_name: 'Display name must be between 1 and 80 characters.',
+  invalid_timezone: 'Please select a valid IANA timezone.',
+  account_not_allowed: 'Your account is not eligible for this action.',
+  forbidden: 'You do not have permission to perform this action.',
+  not_authenticated: 'Please sign in to continue.',
+}
+
+/**
+ * Normalizes Supabase/Postgres errors into safe, user-facing messages
+ * without exposing raw SQL, schema names, or stack traces.
+ */
+export function toSafeErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  if (!error) return fallback
+
+  const message =
+    typeof error === 'string'
+      ? error
+      : error instanceof Error
+        ? error.message
+        : typeof error === 'object' && 'message' in error && typeof error.message === 'string'
+          ? error.message
+          : ''
+
+  for (const [code, safeText] of Object.entries(SAFE_ERROR_MESSAGES)) {
+    if (message.includes(code)) {
+      return safeText
+    }
+  }
+
+  // Normalize generic Supabase Auth errors to avoid account enumeration
+  const lower = message.toLowerCase()
+  if (lower.includes('invalid login credentials')) {
+    return 'Incorrect email or password.'
+  }
+  if (lower.includes('email not confirmed')) {
+    return 'Please verify your email address before signing in.'
+  }
+  if (lower.includes('user already registered')) {
+    return 'Unable to complete registration with these details. Try signing in or resetting your password.'
+  }
+  if (lower.includes('password should be at least')) {
+    return 'Password must be at least 8 characters long.'
+  }
+
+  return fallback
+}
+

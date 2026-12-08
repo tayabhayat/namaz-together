@@ -318,13 +318,19 @@ export default function DesignShowcasePage() {
             }
           />
 
-          <div className="flex flex-col justify-center">
-            <ErrorState
-              title="Could not sync records"
-              description="Your connection dropped. Retry safely without creating duplicates."
-              onRetry={() => toast.success('Retry triggered (demo)')}
-            />
-          </div>
+          <Card className="flex flex-col justify-between">
+            <CardHeader>
+              <CardTitle>Error State</CardTitle>
+              <CardDescription>Safe, actionable retry feedback.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ErrorState
+                title="Could not sync records"
+                description="Your connection dropped. Retry safely without creating duplicates."
+                onRetry={() => toast.success('Retry triggered (demo)')}
+              />
+            </CardContent>
+          </Card>
         </section>
       </div>
     </AppShell>
