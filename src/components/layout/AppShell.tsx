@@ -30,7 +30,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Overview', icon: Home },
+  { to: '/', label: 'Dashboard', icon: Home },
   { to: '/calendar', label: 'History', icon: CalendarDays },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/prayer-times', label: 'Prayer Times', icon: Clock },

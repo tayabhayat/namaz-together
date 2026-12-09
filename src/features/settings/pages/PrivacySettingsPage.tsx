@@ -145,27 +145,64 @@ export function PrivacySettingsPage() {
                   viewed information or screenshots cannot be recalled.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3">
-                {CONSENT_ITEMS.map((item) => (
-                  <div
-                    key={item.key}
-                    className="flex items-start justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5"
-                  >
-                    <div className="space-y-0.5">
-                      <label htmlFor={`privacy-${item.key}`} className="text-sm font-medium text-text">
-                        {item.label}
-                      </label>
-                      <p className="text-xs text-text-muted">{item.description}</p>
+              <CardContent className="space-y-5">
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-text-muted">Directory discoverability</p>
+                  {CONSENT_ITEMS.slice(0, 1).map((item) => (
+                    <div
+                      key={item.key}
+                      className="flex items-start justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5"
+                    >
+                      <div className="space-y-0.5">
+                        <label
+                          htmlFor={`privacy-${item.key}`}
+                          className="text-sm font-medium text-text"
+                        >
+                          {item.label}
+                        </label>
+                        <p className="text-xs text-text-muted">{item.description}</p>
+                      </div>
+                      <Switch
+                        id={`privacy-${item.key}`}
+                        checked={Boolean(draft[item.key])}
+                        onCheckedChange={(checked) =>
+                          setDraft((prev) => ({ ...prev, [item.key]: checked }))
+                        }
+                      />
                     </div>
-                    <Switch
-                      id={`privacy-${item.key}`}
-                      checked={Boolean(draft[item.key])}
-                      onCheckedChange={(checked) =>
-                        setDraft((prev) => ({ ...prev, [item.key]: checked }))
-                      }
-                    />
+                  ))}
+                </div>
+
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-text-muted">
+                    Progress sharing categories (5 independent controls)
+                  </p>
+                  <div className="space-y-2.5">
+                    {CONSENT_ITEMS.slice(1).map((item) => (
+                      <div
+                        key={item.key}
+                        className="flex items-start justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5"
+                      >
+                        <div className="space-y-0.5">
+                          <label
+                            htmlFor={`privacy-${item.key}`}
+                            className="text-sm font-medium text-text"
+                          >
+                            {item.label}
+                          </label>
+                          <p className="text-xs text-text-muted">{item.description}</p>
+                        </div>
+                        <Switch
+                          id={`privacy-${item.key}`}
+                          checked={Boolean(draft[item.key])}
+                          onCheckedChange={(checked) =>
+                            setDraft((prev) => ({ ...prev, [item.key]: checked }))
+                          }
+                        />
+                      </div>
+                    ))}
                   </div>
-                ))}
+                </div>
               </CardContent>
               <CardFooter>
                 <Button

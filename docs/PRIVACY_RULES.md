@@ -2,9 +2,10 @@
 
 ## Core Principles
 - Religious activity is sensitive personal data. All sharing is **disabled by default** (`false`).
-- Separate controls exist for:
-  1. **Directory discoverability** (`directory_visible`)
-  2. **Granular community progress sharing** (each category explicitly opt-in):
+- Separate controls exist in `privacy_settings` (**6 total boolean columns**: 1 discoverability flag + 5 progress-sharing categories), plus per-circle sharing:
+  1. **Directory discoverability (1 flag):**
+     - `directory_visible` — controls whether the member appears in the registered member directory (does not share any prayer data on its own)
+  2. **Granular community progress sharing (5 independent categories):**
      - `share_daily_count` — daily completed prayer count
      - `share_prayer_indicators` — individual completed prayer indicators (Fajr–Isha completed boolean only)
      - `share_weekly_summary` — weekly completed total summary

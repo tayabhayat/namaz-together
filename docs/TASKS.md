@@ -22,12 +22,12 @@ Gate: review phase behavior, security boundaries and unresolved blockers before 
 Gate: review phase behavior, security boundaries and unresolved blockers before continuing.
 
 ## Prayer tracking
-- [ ] P13 — Create prayer log schema and own-write RPCs. Acceptance: relevant specification met, automated checks pass, evidence recorded.
-- [ ] P14 — Implement local date/timezone helpers and tests. Acceptance: relevant specification met, automated checks pass, evidence recorded.
-- [ ] P15 — Implement daily tracker and optimistic rollback. Acceptance: relevant specification met, automated checks pass, evidence recorded.
-- [ ] P16 — Implement date navigation and history calendar. Acceptance: relevant specification met, automated checks pass, evidence recorded.
-- [ ] P17 — Implement streak/consistency functions and tests. Acceptance: relevant specification met, automated checks pass, evidence recorded.
-- [ ] P18 — Implement analytics charts and accessible summaries. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P13 — Create prayer log schema and own-write RPCs. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P14 — Implement local date/timezone helpers and tests. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P15 — Implement daily tracker and optimistic rollback. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P16 — Implement date navigation and history calendar. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P17 — Implement streak/consistency functions and tests. Acceptance: relevant specification met, automated checks pass, evidence recorded.
+- [x] P18 — Implement analytics charts and accessible summaries. Acceptance: relevant specification met, automated checks pass, evidence recorded.
 
 Gate: review phase behavior, security boundaries and unresolved blockers before continuing.
 

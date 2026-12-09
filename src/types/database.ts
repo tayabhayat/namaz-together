@@ -53,6 +53,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"prayer_logs": {
+                  Row: {
+                    "created_at": string,"local_date": string,"prayer": Database["public"]['Enums']["prayer_name"],"status": Database["public"]['Enums']["prayer_status"],"timezone_at_entry": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"local_date": string,"prayer": Database["public"]['Enums']["prayer_name"],"status": Database["public"]['Enums']["prayer_status"],"timezone_at_entry"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"local_date"?: string,"prayer"?: Database["public"]['Enums']["prayer_name"],"status"?: Database["public"]['Enums']["prayer_status"],"timezone_at_entry"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"privacy_settings": {
                   Row: {
                     "directory_visible": boolean,"share_current_streak": boolean,"share_daily_count": boolean,"share_monthly_summary": boolean,"share_prayer_indicators": boolean,"share_weekly_summary": boolean,"updated_at": string,"user_id": string
@@ -135,6 +149,9 @@ isOneToOne: false
 "admin_set_registration_mode":
 { Args: { "p_mode": Database["public"]['Enums']["registration_mode"] }; Returns: Database["public"]['Enums']["registration_mode"]
                            },
+"clear_my_prayer":
+{ Args: { "p_local_date": string,"p_prayer": Database["public"]['Enums']["prayer_name"] }; Returns: boolean
+                           },
 "complete_onboarding":
 { Args: { "p_calculation_method"?: Database["public"]['Enums']["calculation_method"],"p_city"?: string,"p_city_lat"?: number,"p_city_lng"?: number,"p_display_name": string,"p_madhab"?: Database["public"]['Enums']["madhab"],"p_timezone"?: string,"p_username": string }; Returns: Json
                            },
@@ -150,6 +167,22 @@ isOneToOne: false
 "join_open_registration":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"list_my_prayers":
+{ Args: { "p_end_date": string,"p_start_date": string }; Returns: {
+              "created_at": string,
+"local_date": string,
+"prayer": Database["public"]['Enums']["prayer_name"],
+"status": Database["public"]['Enums']["prayer_status"],
+"timezone_at_entry": string,
+"updated_at": string,
+"user_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "prayer_logs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "redeem_registration_invite":
 { Args: { "p_token": string }; Returns: Json
                            },
@@ -172,10 +205,26 @@ isOneToOne: false
       } },
 "set_my_username":
 { Args: { "p_username": string }; Returns: string
-                           }
+                           },
+"upsert_my_prayer":
+{ Args: { "p_local_date": string,"p_prayer": Database["public"]['Enums']["prayer_name"],"p_status": Database["public"]['Enums']["prayer_status"] }; Returns: {
+              "created_at": string,
+"local_date": string,
+"prayer": Database["public"]['Enums']["prayer_name"],
+"status": Database["public"]['Enums']["prayer_status"],
+"timezone_at_entry": string,
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "prayer_logs"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
-            "admin_role": "admin"|"super_admin","calculation_method": "Karachi"|"MuslimWorldLeague"|"Egyptian"|"UmmAlQura"|"NorthAmerica"|"Dubai"|"Kuwait"|"Qatar"|"Singapore"|"Tehran"|"Turkey","madhab": "Hanafi"|"Shafi","membership_status": "pending_onboarding"|"active"|"suspended"|"pending_deletion","registration_mode": "invite_only"|"open","theme_preference": "light"|"dark"|"system"
+            "admin_role": "admin"|"super_admin","calculation_method": "Karachi"|"MuslimWorldLeague"|"Egyptian"|"UmmAlQura"|"NorthAmerica"|"Dubai"|"Kuwait"|"Qatar"|"Singapore"|"Tehran"|"Turkey","madhab": "Hanafi"|"Shafi","membership_status": "pending_onboarding"|"active"|"suspended"|"pending_deletion","prayer_name": "fajr"|"dhuhr"|"asr"|"maghrib"|"isha","prayer_status": "prayed"|"missed"|"excused","registration_mode": "invite_only"|"open","theme_preference": "light"|"dark"|"system"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -291,7 +340,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "admin_role": ["admin", "super_admin"],"calculation_method": ["Karachi", "MuslimWorldLeague", "Egyptian", "UmmAlQura", "NorthAmerica", "Dubai", "Kuwait", "Qatar", "Singapore", "Tehran", "Turkey"],"madhab": ["Hanafi", "Shafi"],"membership_status": ["pending_onboarding", "active", "suspended", "pending_deletion"],"registration_mode": ["invite_only", "open"],"theme_preference": ["light", "dark", "system"]
+            "admin_role": ["admin", "super_admin"],"calculation_method": ["Karachi", "MuslimWorldLeague", "Egyptian", "UmmAlQura", "NorthAmerica", "Dubai", "Kuwait", "Qatar", "Singapore", "Tehran", "Turkey"],"madhab": ["Hanafi", "Shafi"],"membership_status": ["pending_onboarding", "active", "suspended", "pending_deletion"],"prayer_name": ["fajr", "dhuhr", "asr", "maghrib", "isha"],"prayer_status": ["prayed", "missed", "excused"],"registration_mode": ["invite_only", "open"],"theme_preference": ["light", "dark", "system"]
           }
         }
 } as const

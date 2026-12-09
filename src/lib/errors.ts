@@ -11,6 +11,10 @@ const SAFE_ERROR_MESSAGES: Record<string, string> = {
   account_not_allowed: 'Your account is not eligible for this action.',
   forbidden: 'You do not have permission to perform this action.',
   not_authenticated: 'Please sign in to continue.',
+  future_date_not_allowed: 'You cannot record prayers for a future date.',
+  invalid_date_range: 'The selected date range is invalid.',
+  date_range_too_large: 'Please select a date range of 366 days or fewer.',
+  invalid_prayer_input: 'Invalid prayer entry. Please try again.',
 }
 
 /**
