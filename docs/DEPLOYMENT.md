@@ -20,7 +20,7 @@ Full exact commands and dashboard settings are documented in [docs/PRODUCTION_SE
 1. Create GitHub repository and push verified `main` branch.
 2. Create Supabase cloud project (separate from local Docker). **Never** use `supabase db reset` against production.
 3. Configure Supabase Auth URLs (`Site URL`, Redirect URLs for `/auth/callback` and `/reset-password`), custom SMTP, and optional Google OAuth provider.
-4. Push reviewed forward-only migrations (`supabase/migrations/001`–`008`) via `npx supabase db push` and deploy Edge Function `npx supabase functions deploy delete-account`.
+4. Push reviewed forward-only migrations (`supabase/migrations/001`–`009`) via `npx supabase db push` and deploy Edge Function `npx supabase functions deploy delete-account`. Default registration mode is **open registration** (single-step signup with auto-generated unique username and one-click email confirmation link); admins can toggle **invite-only** mode anytime from `/admin`.
 5. Import repository in Vercel (Framework: Vite, Build: `npm run build`, Output: `dist`), configure public env vars (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_ENABLE_GOOGLE_OAUTH`). Never set `SUPABASE_SERVICE_ROLE_KEY` in Vercel or any `VITE_` variable.
 6. Verify `vercel.json` SPA rewrites and security headers on Vercel Preview Deployment against a non-production/staging Supabase project (`P40`).
 7. Bootstrap initial owner super-admin via SQL Editor (`insert into public.admin_roles ...`), issue first registration invite, and verify live smoke tests.

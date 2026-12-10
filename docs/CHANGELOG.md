@@ -2,6 +2,11 @@
 
 All notable milestone changes in **Namaz Together** are documented here.
 
+## [0.1.0-rc.2] — 2026-12-10 (Open Registration Default, Combined Signup & Admin Navigation)
+
+- **Migration `009` (`20261210000009_009_open_registration_and_verification_gates.sql`):** Switched default `app_settings.registration_mode` to `'open'` (retaining `'invite_only'` as an admin toggle), added `profiles.terms_accepted_at`, `private.generate_unique_username`, atomic single-step `register_and_activate_account` RPC (auto-generating unique usernames & activating membership from signup metadata without extra onboarding screens), and server-side `email_not_verified` gates across community, sharing, circle, challenge, report, export, and deletion boundaries.
+- **UI & Navigation:** Added prominent `"Create an account"` CTA and password show/hide toggle on `/login`; simplified `/register` to Full Name, Email, Password (show/hide), City (defaulting to Lahore, Pakistan with synced timezone/method/madhab), and Terms & Privacy acceptance; promoted `Administration` into a dedicated sidebar section visible strictly to authorized admins; added a dismissible email verification reminder banner in `AppShell`.
+
 ## [0.1.0-rc.1] — 2026-12-10 (Phases 4–6 Complete Locally — Release Candidate)
 
 ### Added — Phase 4: Consent-First Community & Private Circles (`P19–P25`)
@@ -28,3 +33,4 @@ All notable milestone changes in **Namaz Together** are documented here.
 
 ## [0.0.1] — 2026-12-08 (Phase 1 — `8d65ed6`, `0849acb`)
 - Workspace setup, documentation audit, 11 audited skills, React/Vite/TypeScript/Tailwind CSS v4 UI foundation, responsive shell, light/dark WCAG 2.2 AA tokens, CI & Vercel configs.
+

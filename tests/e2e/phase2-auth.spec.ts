@@ -10,6 +10,8 @@ const SECRET_KEY = 'sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz'
 
 const SCREENSHOT_DIR = path.resolve(process.cwd(), 'verification-artifacts/phase-2')
 
+test.describe.configure({ mode: 'serial' })
+
 test.beforeAll(() => {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true })
 })
@@ -26,6 +28,7 @@ test('unauthenticated redirect, auth pages a11y (WCAG 2.2 AA), and invite fragme
   await page.goto('/', { waitUntil: 'networkidle' })
   await expect(page).toHaveURL(/\/login/)
   await expect(page.getByRole('heading', { level: 1, name: /Sign in to Namaz Together/i })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Create an account/i })).toBeVisible()
 
   await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'login-light-1440.png'), fullPage: true })
 
@@ -33,6 +36,18 @@ test('unauthenticated redirect, auth pages a11y (WCAG 2.2 AA), and invite fragme
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze()
   expect(loginAxe.violations, JSON.stringify(loginAxe.violations, null, 2)).toEqual([])
+
+  // Verify simplified registration page fields, password show/hide toggle, default Lahore city, and WCAG 2.2 AA
+  await page.getByRole('link', { name: /Create an account/i }).click()
+  await expect(page).toHaveURL(/\/register/)
+  await expect(page.getByLabel(/Full name/i)).toBeVisible()
+  await expect(page.getByLabel(/City/i)).toHaveValue('Lahore, Pakistan')
+  await page.getByRole('button', { name: 'Show password' }).click()
+  await expect(page.getByLabel(/^Password/i)).toHaveAttribute('type', 'text')
+  const regAxe = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze()
+  expect(regAxe.violations, JSON.stringify(regAxe.violations, null, 2)).toEqual([])
 
   // Verify /invite#t=... immediately strips token from URL hash
   await page.goto('/invite#t=synthetic_fragment_token_123456', { waitUntil: 'networkidle' })
@@ -78,6 +93,9 @@ test('full E2E invite redemption -> onboarding -> privacy controls -> sign out a
       auth: { autoRefreshToken: false, persistSession: false },
     })
     await adminSessionClient.auth.signInWithPassword({ email: adminEmail, password })
+    // Switch temporarily to invite_only to verify optional invite-only mode end-to-end
+    await adminSessionClient.rpc('admin_set_registration_mode', { p_mode: 'invite_only' })
+
     const { data: invData, error: invErr } = await adminSessionClient.rpc(
       'issue_registration_invite',
       { p_expires_in_hours: 24 },
@@ -85,11 +103,11 @@ test('full E2E invite redemption -> onboarding -> privacy controls -> sign out a
     expect(invErr).toBeNull()
     const token = (invData as { token: string }).token
 
-    // 1. User signs in -> redirected to /invite because no membership yet
+    // 1. User signs in -> redirected to /invite because invite_only mode is active
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/login', { waitUntil: 'networkidle' })
     await page.getByLabel(/Email address/i).fill(memberEmail)
-    await page.getByLabel(/Password/i).fill(password)
+    await page.getByLabel(/^Password/i).fill(password)
     await page.getByRole('button', { name: /^Sign in$/i }).click()
 
     await expect(page).toHaveURL(/\/invite/)
@@ -131,6 +149,10 @@ test('full E2E invite redemption -> onboarding -> privacy controls -> sign out a
     await page.getByRole('button', { name: /Sign out/i }).click()
     await expect(page).toHaveURL(/\/login/)
   } finally {
+    await adminClient
+      .from('app_settings')
+      .update({ registration_mode: 'open' })
+      .eq('key', 'global')
     await adminClient.auth.admin.deleteUser(adminCreated.user.id)
     await adminClient.auth.admin.deleteUser(memberCreated.user.id)
   }

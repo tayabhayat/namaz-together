@@ -23,6 +23,7 @@ Follow this step-by-step runbook to deploy **Namaz Together** on free-tier infra
    npx supabase link --project-ref <your-project-ref>
    npx supabase db push
    ```
+   *(Applies forward-only migrations `001`–`009`, setting default `registration_mode = 'open'` with optional admin `invite_only` toggle.)*
 5. **Deploy the Account Deletion Edge Function:**
    ```bash
    npx supabase functions deploy delete-account
@@ -41,7 +42,7 @@ Follow this step-by-step runbook to deploy **Namaz Together** on free-tier infra
      - `https://<your-vercel-domain>/reset-password`
      - `https://<your-preview-domain>/auth/callback` *(for preview testing)*
      - `https://<your-preview-domain>/reset-password`
-3. **Email Confirmations:** Keep **Confirm email** enabled (`Authentication -> Providers -> Email`).
+3. **Email Confirmations:** Keep **Confirm email** enabled (`Authentication -> Providers -> Email`) so Supabase sends a secure one-click confirmation link without faking email verification or creating OAuth pre-account takeover risk. Clicking the link automatically activates the user's membership and opens `/` directly (zero OTP entry and zero extra onboarding screens). Custom SMTP (Step 3.1) is required in production for confirmation links and password recovery.
 4. **Optional Google OAuth (PKCE):**
    - In Google Cloud Console -> APIs & Services -> Credentials -> Create OAuth 2.0 Client ID (Web application).
    - Authorized redirect URI: `https://<your-project-ref>.supabase.co/auth/v1/callback`
@@ -65,17 +66,15 @@ Follow this step-by-step runbook to deploy **Namaz Together** on free-tier infra
 
 ## 5. Initial Owner Admin Bootstrap (One-Time SQL)
 
-Because registration starts in `invite_only` mode with zero admins:
-1. Create your own owner account in **Supabase Dashboard -> Authentication -> Users -> Add user** (check *Auto Confirm User*).
-2. Open **Supabase Dashboard -> SQL Editor** and run (replacing `<OWNER_USER_UUID>` with your Auth User UUID):
+With open registration enabled by default:
+1. Register your own account through `https://<your-vercel-domain>/register` and confirm your email link (or create it in **Supabase Dashboard -> Authentication -> Users -> Add user**).
+2. Copy your Auth User UUID from **Supabase Dashboard -> Authentication -> Users**, then open **SQL Editor** and run (replacing `<OWNER_USER_UUID>`):
    ```sql
    insert into public.admin_roles (user_id, role)
    values ('<OWNER_USER_UUID>', 'super_admin')
-   on conflict (user_id) do nothing;
-
-   insert into public.memberships (user_id, status)
-   values ('<OWNER_USER_UUID>', 'pending_onboarding')
-   on conflict (user_id) do nothing;
+   on conflict (user_id) do update set role = 'super_admin';
    ```
-3. Sign in at `https://<your-vercel-domain>/login`, complete onboarding (choose your username and Lahore/preferred prayer settings), then open **/admin** to issue single-use invitation links for friends and family!
+   *(If you created the user directly in the Dashboard rather than `/register`, also ensure a `memberships` row exists: `insert into public.memberships (user_id, status) values ('<OWNER_USER_UUID>', 'pending_onboarding') on conflict (user_id) do nothing;`)*
+3. Refresh the app — the **Administration** section appears in your sidebar, giving access to `/admin` (where you can manage members, announcements, reports, audit logs, and optionally switch registration between Open and Invite-only mode).
 4. Remember to unlink local dev from production if you linked it (`rm -rf supabase/.temp`) so local `npx supabase` commands always target Docker only.
+

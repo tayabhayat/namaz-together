@@ -15,8 +15,19 @@ const ALLOWED_AVATAR_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 export async function getRegistrationMode(): Promise<RegistrationMode> {
   const supabase = getSupabaseClient()
   const { data, error } = await supabase.rpc('get_registration_mode')
-  if (error || !data) return 'invite_only'
+  if (error || !data) return 'open'
   return data as RegistrationMode
+}
+
+export interface RegistrationMetadata {
+  fullName: string
+  city: string
+  cityLat: number | null
+  cityLng: number | null
+  timezone: string
+  calculationMethod: UserSettingsData['calculation_method']
+  madhab: UserSettingsData['madhab']
+  acceptedTerms: boolean
 }
 
 export async function signInWithEmail(email: string, password: string) {
@@ -26,16 +37,50 @@ export async function signInWithEmail(email: string, password: string) {
   return data
 }
 
-export async function signUpWithEmail(email: string, password: string) {
+export async function signUpWithEmail(
+  email: string,
+  password: string,
+  metadata?: RegistrationMetadata,
+) {
   const supabase = getSupabaseClient()
   const emailRedirectTo = `${window.location.origin}/auth/callback`
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo },
+    options: {
+      emailRedirectTo,
+      data: metadata
+        ? {
+            full_name: metadata.fullName,
+            city: metadata.city,
+            city_lat: metadata.cityLat,
+            city_lng: metadata.cityLng,
+            timezone: metadata.timezone,
+            calculation_method: metadata.calculationMethod,
+            madhab: metadata.madhab,
+            accepted_terms: metadata.acceptedTerms,
+          }
+        : undefined,
+    },
   })
   if (error) throw error
   return data
+}
+
+export async function registerAndActivateAccount(input?: Partial<RegistrationMetadata>) {
+  const supabase = getSupabaseClient()
+  const { data, error } = await supabase.rpc('register_and_activate_account', {
+    p_display_name: input?.fullName ?? undefined,
+    p_timezone: input?.timezone ?? undefined,
+    p_city: input?.city ?? undefined,
+    p_city_lat: input?.cityLat ?? undefined,
+    p_city_lng: input?.cityLng ?? undefined,
+    p_calculation_method: input?.calculationMethod ?? undefined,
+    p_madhab: input?.madhab ?? undefined,
+    p_terms_accepted: input?.acceptedTerms ?? undefined,
+  })
+  if (error) throw error
+  return data as unknown as { status: string; username: string | null; already_active: boolean }
 }
 
 export async function resendVerificationEmail(email: string) {

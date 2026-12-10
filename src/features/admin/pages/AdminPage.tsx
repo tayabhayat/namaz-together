@@ -205,8 +205,8 @@ export function AdminPage() {
             <div className="p-4">
               <p className="text-xs text-text-muted">Registration mode</p>
               <div className="mt-1.5 flex items-center gap-2">
-                <Badge variant={metrics.registration_mode === 'invite_only' ? 'completed' : 'warning'}>
-                  {metrics.registration_mode === 'invite_only' ? 'Invite only' : 'Open'}
+                <Badge variant={metrics.registration_mode === 'open' ? 'completed' : 'warning'}>
+                  {metrics.registration_mode === 'open' ? 'Open signup' : 'Invite only'}
                 </Badge>
               </div>
             </div>
@@ -219,8 +219,8 @@ export function AdminPage() {
             <CardHeader>
               <CardTitle>Registration Access &amp; Invitations</CardTitle>
               <CardDescription>
-                Default is invite-only. Tokens are 256-bit random, SHA-256 hashed, expiring, and
-                single-use.
+                Default is open registration; switch to invite-only anytime. Tokens are 256-bit
+                random, SHA-256 hashed, expiring, and single-use.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

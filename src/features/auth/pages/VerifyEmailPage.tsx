@@ -21,8 +21,8 @@ export function VerifyEmailPage() {
     setIsResending(true)
     try {
       await resendVerificationEmail(email)
-      toast.success('Verification email sent', {
-        description: 'Check your inbox and follow the confirmation link.',
+      toast.success('Confirmation link sent', {
+        description: 'Open the link in your email to go straight to your dashboard.',
       })
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
@@ -33,8 +33,8 @@ export function VerifyEmailPage() {
 
   return (
     <AuthLayout
-      title="Verify your email"
-      subtitle="Email verification is required before redeeming an invitation"
+      title="Confirm your email"
+      subtitle="One click opens your personal prayer dashboard — no code or extra setup required"
     >
       <Card>
         <CardContent className="space-y-4 pt-6 text-center">
@@ -44,11 +44,11 @@ export function VerifyEmailPage() {
           <p className="text-sm text-text-muted">
             {email ? (
               <>
-                We sent a verification link to <strong className="text-text">{email}</strong>. Open
-                the link in this browser to continue.
+                We sent a single confirmation link to <strong className="text-text">{email}</strong>.
+                Click the link to activate your account and open your dashboard immediately.
               </>
             ) : (
-              'Open the verification link sent to your email address to continue.'
+              'Click the confirmation link sent to your email address to activate your account and open your dashboard.'
             )}
           </p>
           {email ? (
@@ -59,7 +59,7 @@ export function VerifyEmailPage() {
               onClick={handleResend}
               isLoading={isResending}
             >
-              Resend verification email
+              Resend confirmation link
             </Button>
           ) : null}
         </CardContent>
@@ -82,4 +82,3 @@ export function VerifyEmailPage() {
     </AuthLayout>
   )
 }
-

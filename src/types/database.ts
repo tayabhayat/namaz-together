@@ -247,14 +247,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"created_at": string,"display_name": string,"onboarding_completed_at": string | null,"updated_at": string,"user_id": string,"username": string
+                    "avatar_path": string | null,"created_at": string,"display_name": string,"onboarding_completed_at": string | null,"terms_accepted_at": string | null,"updated_at": string,"user_id": string,"username": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"created_at"?: string,"display_name": string,"onboarding_completed_at"?: string | null,"updated_at"?: string,"user_id": string,"username": string
+                    "avatar_path"?: string | null,"created_at"?: string,"display_name": string,"onboarding_completed_at"?: string | null,"terms_accepted_at"?: string | null,"updated_at"?: string,"user_id": string,"username": string
                   }
                   Update: {
-                    "avatar_path"?: string | null,"created_at"?: string,"display_name"?: string,"onboarding_completed_at"?: string | null,"updated_at"?: string,"user_id"?: string,"username"?: string
+                    "avatar_path"?: string | null,"created_at"?: string,"display_name"?: string,"onboarding_completed_at"?: string | null,"terms_accepted_at"?: string | null,"updated_at"?: string,"user_id"?: string,"username"?: string
                   }
                   Relationships: [
                     
@@ -537,6 +537,9 @@ isOneToOne: false
                            },
 "redeem_registration_invite":
 { Args: { "p_token": string }; Returns: Json
+                           },
+"register_and_activate_account":
+{ Args: { "p_calculation_method"?: Database["public"]['Enums']["calculation_method"],"p_city"?: string,"p_city_lat"?: number,"p_city_lng"?: number,"p_display_name"?: string,"p_madhab"?: Database["public"]['Enums']["madhab"],"p_terms_accepted"?: boolean,"p_timezone"?: string }; Returns: Json
                            },
 "request_account_deletion":
 { Args: { "p_delete_owned_circles"?: boolean }; Returns: Json

@@ -2,7 +2,11 @@ const SAFE_ERROR_MESSAGES: Record<string, string> = {
   invite_invalid: 'This invitation code is invalid, expired, or has already been used.',
   invite_required: 'Registration is currently invite-only. Please enter a valid invitation code.',
   rate_limited: 'Too many attempts. Please wait before trying again.',
-  email_not_verified: 'Please verify your email address before continuing.',
+  email_not_verified:
+    'Verify your email address using the link sent to your inbox to use community or sensitive account features.',
+  terms_acceptance_required: 'Please accept the Terms of Use and Privacy Policy to continue.',
+  invalid_city: 'Please enter a valid city name (120 characters or fewer).',
+  invalid_coordinates: 'Please enter valid city coordinates.',
   username_taken: 'That username is already taken. Please choose another.',
   invalid_username:
     'Username must be 3–30 lowercase letters, numbers, or underscores, and not a reserved word.',

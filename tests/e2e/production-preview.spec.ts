@@ -77,7 +77,7 @@ test.describe('Journey I: Production-equivalent build & strict CSP preview verif
 
       await page.goto('/login', { waitUntil: 'networkidle' })
       await page.getByLabel(/Email address/i).fill(email)
-      await page.getByLabel(/Password/i).fill(password)
+      await page.getByLabel(/^Password/i).fill(password)
       await page.getByRole('button', { name: /^Sign in$/i }).click()
       await expect(page).toHaveURL(/\/$/)
 

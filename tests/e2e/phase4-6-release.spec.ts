@@ -176,7 +176,7 @@ test('Phases 4–6 complete release E2E: community, circles, prayer times, chall
     // Verify Google OAuth button is NOT shown when VITE_ENABLE_GOOGLE_OAUTH is unset/false
     await expect(page.getByRole('button', { name: /Continue with Google/i })).toHaveCount(0)
     await page.getByLabel(/Email address/i).fill(admin.email)
-    await page.getByLabel(/Password/i).fill(password)
+    await page.getByLabel(/^Password/i).fill(password)
     await page.getByRole('button', { name: /^Sign in$/i }).click()
 
     await expect(page).toHaveURL(/\/$/)

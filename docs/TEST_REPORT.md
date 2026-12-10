@@ -47,3 +47,4 @@ Captured locally in `verification-artifacts/final/` (and copied to the conversat
 - `community-light-1440.png`, `member-profile-light-1440.png`, `circle-detail-light-1440.png`
 - `prayer-times-light-1440.png`, `challenges-light-1440.png`, `qaza-light-1440.png`, `admin-light-1440.png`
 - Prior phase artifacts preserved in `verification-artifacts/phase-1/`, `phase-2/`, `phase-3/` (including `calendar-light-1440.png`, `analytics-light-1440.png`, `analytics-empty-1440.png`, `login-light-1440.png`, `onboarding-light-1440.png`, `privacy-light-1440.png`).
+

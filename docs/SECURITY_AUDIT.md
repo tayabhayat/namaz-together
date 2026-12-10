@@ -49,3 +49,4 @@ Verified live via Journey I (`tests/e2e/production-preview.spec.ts` against `vit
 
 - Live Google OAuth round-trip, live custom SMTP email delivery, and live Edge Function (`delete-account`) invocation on Supabase Cloud have not been tested until cloud infrastructure is provisioned by the owner.
 - Confirm Supabase Auth rate-limit settings and Vercel production headers after first live preview deployment (`P40`).
+

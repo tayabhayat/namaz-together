@@ -83,19 +83,25 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Enter your password.'),
 })
 
-export const registerSchema = z
-  .object({
-    email: z.string().trim().email('Enter a valid email address.'),
-    password: z
-      .string()
-      .min(8, 'Password must be at least 8 characters.')
-      .max(128, 'Password is too long.'),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: 'Passwords do not match.',
-    path: ['confirmPassword'],
-  })
+export const registerSchema = z.object({
+  fullName: displayNameSchema,
+  email: z.string().trim().email('Enter a valid email address.'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters.')
+    .max(128, 'Password is too long.'),
+  city: z.string().trim().min(1, 'City is required.').max(120, 'City name is too long.'),
+  cityLat: z.number().min(-90).max(90).nullable(),
+  cityLng: z.number().min(-180).max(180).nullable(),
+  timezone: z.string().trim().min(1, 'Timezone is required.'),
+  calculationMethod: z.enum(CALCULATION_METHODS),
+  madhab: z.enum(MADHABS),
+  acceptTerms: z.literal(true, {
+    message: 'You must agree to the Terms of Use and Privacy Policy to create an account.',
+  }),
+})
+
+export type RegisterInput = z.infer<typeof registerSchema>
 
 export const forgotPasswordSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.'),

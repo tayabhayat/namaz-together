@@ -47,13 +47,34 @@ describe('Phase 2 Auth & Redirect Utilities', () => {
     }
   })
 
-  it('requires matching passwords on registration', () => {
-    const mismatch = registerSchema.safeParse({
+  it('validates simplified open registration form and requires terms acceptance', () => {
+    const missingTerms = registerSchema.safeParse({
+      fullName: 'Ayesha Siddiqui',
       email: 'member@example.com',
       password: 'Password123!',
-      confirmPassword: 'Different123!',
+      city: APPROVED_DEFAULTS.city,
+      cityLat: APPROVED_DEFAULTS.cityLat,
+      cityLng: APPROVED_DEFAULTS.cityLng,
+      timezone: APPROVED_DEFAULTS.timezone,
+      calculationMethod: APPROVED_DEFAULTS.calculationMethod,
+      madhab: APPROVED_DEFAULTS.madhab,
+      acceptTerms: false,
     })
-    expect(mismatch.success).toBe(false)
+    expect(missingTerms.success).toBe(false)
+
+    const valid = registerSchema.safeParse({
+      fullName: 'Ayesha Siddiqui',
+      email: 'member@example.com',
+      password: 'Password123!',
+      city: APPROVED_DEFAULTS.city,
+      cityLat: APPROVED_DEFAULTS.cityLat,
+      cityLng: APPROVED_DEFAULTS.cityLng,
+      timezone: APPROVED_DEFAULTS.timezone,
+      calculationMethod: APPROVED_DEFAULTS.calculationMethod,
+      madhab: APPROVED_DEFAULTS.madhab,
+      acceptTerms: true,
+    })
+    expect(valid.success).toBe(true)
   })
 
   it('maps Postgres/RPC error codes to safe non-leaky UI messages', () => {

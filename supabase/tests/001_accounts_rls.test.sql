@@ -21,11 +21,11 @@ select is(
   'avatars storage bucket enforces 2 MiB size limit'
 );
 
--- Verify default registration mode is invite_only
+-- Verify default registration mode is open (invite_only remains an admin toggle)
 select is(
   public.get_registration_mode(),
-  'invite_only'::public.registration_mode,
-  'default registration_mode is invite_only'
+  'open'::public.registration_mode,
+  'default registration_mode is open'
 );
 
 -- Verify anon has ZERO table privileges on public tables

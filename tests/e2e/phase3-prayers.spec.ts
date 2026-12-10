@@ -145,7 +145,7 @@ test('Phase 3 full E2E: dashboard logging, persistence, calendar, analytics, 8 v
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/login', { waitUntil: 'networkidle' })
     await page.getByLabel(/Email address/i).fill(memberEmail)
-    await page.getByLabel(/Password/i).fill(password)
+    await page.getByLabel(/^Password/i).fill(password)
     await page.getByRole('button', { name: /^Sign in$/i }).click()
 
     await expect(page).toHaveURL(/\/$/)
@@ -275,7 +275,7 @@ test('Phase 3 full E2E: dashboard logging, persistence, calendar, analytics, 8 v
     await expect(page).toHaveURL(/\/login/)
 
     await page.getByLabel(/Email address/i).fill(emptyMemberEmail)
-    await page.getByLabel(/Password/i).fill(password)
+    await page.getByLabel(/^Password/i).fill(password)
     await page.getByRole('button', { name: /^Sign in$/i }).click()
     await expect(page).toHaveURL(/\/analytics/)
     await expect(page.getByText('No prayer records yet')).toBeVisible()

@@ -3,7 +3,12 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { MotionConfig } from 'motion/react'
 import { ErrorBoundary } from '@/app/ErrorBoundary'
-import { RequireActiveMember, RequireAdmin, RequireSession } from '@/app/guards/RouteGuards'
+import {
+  RequireActiveMember,
+  RequireAdmin,
+  RequireSession,
+  RequireVerifiedEmail,
+} from '@/app/guards/RouteGuards'
 import { ThemeProvider } from '@/app/ThemeProvider'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Toaster } from '@/components/ui/toaster'
@@ -194,7 +199,9 @@ export function App() {
                     path="/community"
                     element={
                       <ProtectedLazy>
-                        <LazyCommunityPage />
+                        <RequireVerifiedEmail title="Community">
+                          <LazyCommunityPage />
+                        </RequireVerifiedEmail>
                       </ProtectedLazy>
                     }
                   />
@@ -202,7 +209,9 @@ export function App() {
                     path="/u/:username"
                     element={
                       <ProtectedLazy>
-                        <LazyMemberProfilePage />
+                        <RequireVerifiedEmail title="Member Profile">
+                          <LazyMemberProfilePage />
+                        </RequireVerifiedEmail>
                       </ProtectedLazy>
                     }
                   />
@@ -210,7 +219,9 @@ export function App() {
                     path="/circles"
                     element={
                       <ProtectedLazy>
-                        <LazyCirclesPage />
+                        <RequireVerifiedEmail title="Private Prayer Circles">
+                          <LazyCirclesPage />
+                        </RequireVerifiedEmail>
                       </ProtectedLazy>
                     }
                   />
@@ -218,7 +229,9 @@ export function App() {
                     path="/circles/:id"
                     element={
                       <ProtectedLazy>
-                        <LazyCircleDetailPage />
+                        <RequireVerifiedEmail title="Private Prayer Circle">
+                          <LazyCircleDetailPage />
+                        </RequireVerifiedEmail>
                       </ProtectedLazy>
                     }
                   />
@@ -226,7 +239,9 @@ export function App() {
                     path="/challenges"
                     element={
                       <ProtectedLazy>
-                        <LazyChallengesPage />
+                        <RequireVerifiedEmail title="Consistency Challenges">
+                          <LazyChallengesPage />
+                        </RequireVerifiedEmail>
                       </ProtectedLazy>
                     }
                   />

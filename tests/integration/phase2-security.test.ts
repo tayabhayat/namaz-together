@@ -113,10 +113,10 @@ describe('Phase 2 Multi-Account & Direct-API Security Matrix (Local Supabase)', 
   })
 
   afterAll(async () => {
-    // Restore default invite_only mode
+    // Restore default open registration mode
     await adminClient
       .from('app_settings')
-      .update({ registration_mode: 'invite_only' })
+      .update({ registration_mode: 'open' })
       .eq('key', 'global')
 
     // Clean up storage objects and synthetic test users
@@ -144,10 +144,12 @@ describe('Phase 2 Multi-Account & Direct-API Security Matrix (Local Supabase)', 
 
     const { data: mode, error: modeErr } = await anonClient.rpc('get_registration_mode')
     expect(modeErr).toBeNull()
-    expect(mode).toBe('invite_only')
+    expect(mode).toBe('open')
   })
 
-  it('2 & 6. Authenticated uninvited users (Email and Google OAuth) have zero data access and cannot skip onboarding', async () => {
+  it('2 & 6. When invite-only is enabled, uninvited users (Email & Google OAuth) have zero access and cannot bypass', async () => {
+    await adminUser.client.rpc('admin_set_registration_mode', { p_mode: 'invite_only' })
+
     for (const u of [uninvitedUser, googleUninvitedUser]) {
       const { data: prof } = await u.client.from('profiles').select('*')
       expect(prof ?? []).toHaveLength(0)
@@ -160,7 +162,15 @@ describe('Phase 2 Multi-Account & Direct-API Security Matrix (Local Supabase)', 
         p_display_name: 'Bypass Attempt',
       })
       expect(skipErr?.message).toContain('invite_required')
+
+      const { error: openBypassErr } = await u.client.rpc('register_and_activate_account', {
+        p_display_name: 'Bypass Attempt',
+        p_terms_accepted: true,
+      })
+      expect(openBypassErr?.message).toContain('invite_required')
     }
+
+    await adminUser.client.rpc('admin_set_registration_mode', { p_mode: 'open' })
   })
 
   it('3 & 4. Expired and reused invitations are rejected with generic invite_invalid', async () => {
@@ -430,22 +440,120 @@ describe('Phase 2 Multi-Account & Direct-API Security Matrix (Local Supabase)', 
     expect((sixthData as { ok: boolean; error: string }).error).toBe('rate_limited')
   })
 
-  it('19. Admin open-registration toggle allows verified user to join without invite', async () => {
-    const { error: openErr } = await adminUser.client.rpc('admin_set_registration_mode', {
-      p_mode: 'open',
-    })
-    expect(openErr).toBeNull()
+  it('19. Open single-step registration auto-generates unique usernames, activates membership, and keeps sharing OFF', async () => {
+    const user1 = await createTestUser({ label: 'open_one' })
+    const user2 = await createTestUser({ label: 'open_two' })
 
-    const openUser = await createTestUser({ label: 'open_joiner' })
-    const { data: joinData, error: joinErr } = await openUser.client.rpc('join_open_registration')
-    expect(joinErr).toBeNull()
-    expect((joinData as { status: string }).status).toBe('pending_onboarding')
-
-    // Restore invite_only
-    const { error: closeErr } = await adminUser.client.rpc('admin_set_registration_mode', {
-      p_mode: 'invite_only',
+    // Both provide identical display name -> server must auto-generate two distinct valid usernames
+    const { data: act1, error: err1 } = await user1.client.rpc('register_and_activate_account', {
+      p_display_name: 'Same Name Tester',
+      p_city: 'Lahore, Pakistan',
+      p_city_lat: 31.5204,
+      p_city_lng: 74.3587,
+      p_timezone: 'Asia/Karachi',
+      p_calculation_method: 'Karachi',
+      p_madhab: 'Hanafi',
+      p_terms_accepted: true,
     })
-    expect(closeErr).toBeNull()
+    expect(err1).toBeNull()
+
+    const { data: act2, error: err2 } = await user2.client.rpc('register_and_activate_account', {
+      p_display_name: 'Same Name Tester',
+      p_city: 'Islamabad, Pakistan',
+      p_city_lat: 33.6844,
+      p_city_lng: 73.0479,
+      p_timezone: 'Asia/Karachi',
+      p_calculation_method: 'Karachi',
+      p_madhab: 'Hanafi',
+      p_terms_accepted: true,
+    })
+    expect(err2).toBeNull()
+
+    const u1 = (act1 as { username: string; status: string }).username
+    const u2 = (act2 as { username: string; status: string }).username
+    expect((act1 as { status: string }).status).toBe('active')
+    expect((act2 as { status: string }).status).toBe('active')
+    expect(u1).toMatch(/^[a-z0-9_]{3,30}$/)
+    expect(u2).toMatch(/^[a-z0-9_]{3,30}$/)
+    expect(u1).not.toBe(u2)
+
+    // Privacy flags MUST remain all FALSE by default
+    const { data: priv } = await user1.client
+      .from('privacy_settings')
+      .select(
+        'directory_visible, share_daily_count, share_prayer_indicators, share_weekly_summary, share_monthly_summary, share_current_streak',
+      )
+      .eq('user_id', user1.id)
+      .single()
+    expect(priv).toEqual({
+      directory_visible: false,
+      share_daily_count: false,
+      share_prayer_indicators: false,
+      share_weekly_summary: false,
+      share_monthly_summary: false,
+      share_current_streak: false,
+    })
+
+    // Ordinary open-registered user CANNOT grant themselves admin privileges
+    const { error: selfAdminErr } = await user1.client
+      .from('admin_roles')
+      .insert({ user_id: user1.id, role: 'super_admin' })
+    expect(selfAdminErr).not.toBeNull()
+  })
+
+  it('20. Real email signup requires confirmation link (never fakes verification) and activates from signup metadata', async () => {
+    const email = `real_signup_${runSuffix}@example.test`
+    const password = `RealSign!_${runSuffix}_44`
+
+    const { data: signUpData, error: signUpErr } = await anonClient.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: 'Zainab Tariq',
+          city: 'Lahore, Pakistan',
+          city_lat: 31.5204,
+          city_lng: 74.3587,
+          timezone: 'Asia/Karachi',
+          calculation_method: 'Karachi',
+          madhab: 'Hanafi',
+          accepted_terms: true,
+        },
+      },
+    })
+    expect(signUpErr).toBeNull()
+    expect(signUpData.user).not.toBeNull()
+    // Supabase enable_confirmations=true MUST NOT issue an unverified session or fake email_confirmed_at
+    expect(signUpData.session).toBeNull()
+    if (signUpData.user) createdUserIds.push(signUpData.user.id)
+
+    // Simulate clicking the confirmation link (confirming email ownership)
+    await adminClient.auth.admin.updateUserById(signUpData.user!.id, { email_confirm: true })
+
+    const newClient = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+    const { error: loginErr } = await newClient.auth.signInWithPassword({ email, password })
+    expect(loginErr).toBeNull()
+
+    // Zero-arg register_and_activate_account reads raw_user_meta_data cleanly without any extra onboarding screen
+    const { data: activated, error: actErr } = await newClient.rpc('register_and_activate_account')
+    expect(actErr).toBeNull()
+    expect((activated as { status: string; username: string }).status).toBe('active')
+    expect((activated as { username: string }).username).toMatch(/^zainab_tariq/)
+
+    // Verify city/timezone defaults saved cleanly
+    const { data: settings } = await newClient
+      .from('user_settings')
+      .select('city, timezone, calculation_method, madhab')
+      .eq('user_id', signUpData.user!.id)
+      .single()
+    expect(settings).toEqual({
+      city: 'Lahore, Pakistan',
+      timezone: 'Asia/Karachi',
+      calculation_method: 'Karachi',
+      madhab: 'Hanafi',
+    })
   })
 })
 

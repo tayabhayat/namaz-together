@@ -12,10 +12,11 @@ Everything buildable and verifiable locally is complete. The following actions r
 3. **Optional Google OAuth Activation:**
    - Only if you want `"Continue with Google"` enabled: create Google Cloud OAuth credentials, configure Supabase Google provider, verify round-trip login + invite enforcement on a Preview URL, and flip `VITE_ENABLE_GOOGLE_OAUTH=true` in Vercel.
 4. **Apply Migrations, Deploy Edge Function & Bootstrap Admin:**
-   - Run `npx supabase db push` and `npx supabase functions deploy delete-account`.
-   - Run the one-time owner admin bootstrap SQL in `docs/PRODUCTION_SETUP.md` Section 5.
+   - Run `npx supabase db push` (migrations `001`–`009`) and `npx supabase functions deploy delete-account`.
+   - Register your owner account via `/register` (open registration is now default) and run the one-time `admin_roles` bootstrap SQL in `docs/PRODUCTION_SETUP.md` Section 5.
 5. **Live Preview Smoke Test & Production Approval (`P40–P41`):**
-   - Verify invite redemption, email confirmation, prayer logging, dark mode, nested route refresh, strict CSP response headers, and disposable test account deletion on the Vercel Preview deployment.
+   - Verify single-step open registration, email confirmation link landing directly on `/`, optional invite-only toggle in `/admin`, prayer logging, dark mode, nested route refresh, strict CSP response headers, and disposable test account deletion on the Vercel Preview deployment.
    - Approve promotion to Production.
 6. **Schedule Periodic Logical Backups (`P39`):**
    - Run a post-launch `pg_dump` backup and test restore against local Docker (`docs/DEPLOYMENT.md`).
+
