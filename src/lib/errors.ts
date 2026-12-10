@@ -12,9 +12,23 @@ const SAFE_ERROR_MESSAGES: Record<string, string> = {
   forbidden: 'You do not have permission to perform this action.',
   not_authenticated: 'Please sign in to continue.',
   future_date_not_allowed: 'You cannot record prayers for a future date.',
+  prayer_not_started_yet:
+    'This prayer window has not started yet for your configured location and timezone.',
   invalid_date_range: 'The selected date range is invalid.',
   date_range_too_large: 'Please select a date range of 366 days or fewer.',
   invalid_prayer_input: 'Invalid prayer entry. Please try again.',
+  member_not_found: 'This member could not be found or is unavailable.',
+  owner_must_transfer_before_leaving:
+    'Transfer circle ownership to another member before leaving, or delete the circle.',
+  owned_circles_require_disposition:
+    'You own one or more shared circles. Transfer ownership or confirm deleting owned circles to continue.',
+  invalid_circle_name: 'Circle name must be between 2 and 80 characters.',
+  invalid_circle_description: 'Circle description must be 300 characters or fewer.',
+  invalid_report_reason: 'Please provide at least 10 characters explaining the concern.',
+  invalid_challenge_title: 'Challenge title must be between 3 and 100 characters.',
+  challenge_not_found: 'This challenge could not be found.',
+  qaza_not_found: 'This Qaza record could not be found.',
+  cannot_suspend_self: 'Administrators cannot suspend their own account.',
 }
 
 /**

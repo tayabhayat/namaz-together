@@ -12,6 +12,8 @@ import { getPendingInvite } from '@/features/auth/invite-storage'
 import { registerSchema } from '@/features/auth/schemas'
 import { toSafeErrorMessage } from '@/lib/errors'
 
+const IS_GOOGLE_OAUTH_ENABLED = import.meta.env.VITE_ENABLE_GOOGLE_OAUTH === 'true'
+
 export function RegisterPage() {
   const navigate = useNavigate()
   const hasPendingInvite = Boolean(getPendingInvite())
@@ -155,24 +157,28 @@ export function RegisterPage() {
               Create account
             </Button>
 
-            <div className="relative py-1">
-              <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                <div className="w-full border-t border-border" />
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="bg-surface px-2 text-text-muted">or</span>
-              </div>
-            </div>
+            {IS_GOOGLE_OAUTH_ENABLED ? (
+              <>
+                <div className="relative py-1">
+                  <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                    <div className="w-full border-t border-border" />
+                  </div>
+                  <div className="relative flex justify-center text-xs">
+                    <span className="bg-surface px-2 text-text-muted">or</span>
+                  </div>
+                </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleGoogleRegister}
-              isLoading={isOAuthLoading}
-            >
-              Continue with Google
-            </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={handleGoogleRegister}
+                  isLoading={isOAuthLoading}
+                >
+                  Continue with Google
+                </Button>
+              </>
+            ) : null}
           </CardContent>
         </form>
 

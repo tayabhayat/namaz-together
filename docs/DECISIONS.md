@@ -1,36 +1,34 @@
 # Decisions and Open Issues
 
-> **Last Updated:** 2026-12-08 (Phase 1 Approval — `P01`)
+> **Last Updated:** 2026-12-10 (Final Local Release Checkpoint — Phases 1–6 Complete Locally)
 
 ## Approved Product & Technical Decisions
 
 1. **Application identity:** **Namaz Together** — free, non-commercial, English-only, desktop-first responsive web application for friends and family (no native mobile apps, no PWA install requirement initially, no ads or subscriptions).
-2. **Design direction:** Minimal modern neutral palette with restrained green accents, light/dark/system themes, WCAG 2.2 AA verified contrast tokens, no generic AI dashboard clutter.
-3. **Registration & access control:** **Invite-only initially**, backed by server-enforced, cryptographically random, hashed, expiring, single-use invitation tokens consumed atomically. Includes an **administrator-controlled configuration toggle** (`app_settings.registration_mode`) to enable open registration in the future without redeployment.
-4. **Authentication methods:** Both **Email/Password** (with verification & password reset) and **Google OAuth** are approved. Both flows enforce the exact same invitation and community access requirements.
+2. **Design direction:** Minimal modern neutral palette with restrained green accents, locally bundled Inter typography (`@fontsource-variable/inter`), light/dark/system themes, WCAG 2.2 AA verified contrast tokens, no generic AI dashboard clutter.
+3. **Registration & access control:** **Invite-only initially**, backed by a dedicated `memberships` table, minimal `admin_roles` table, and server-enforced, cryptographically random, SHA-256 hashed, expiring, single-use invitation tokens consumed atomically via `redeem_registration_invite`. Includes an administrator-controlled toggle (`app_settings.registration_mode`) to enable open registration without redeployment.
+4. **Authentication methods & Google OAuth feature flag:** Both Email/Password (with verification & password reset) and Google OAuth (PKCE) are implemented and enforce identical membership/invite rules. To ensure no broken login button appears in environments where Google OAuth credentials are not yet configured, the `"Continue with Google"` button renders only when `VITE_ENABLE_GOOGLE_OAUTH=true` (defaults to `false`).
 5. **Default prayer settings (all user-editable):**
-   - Default city: **Lahore, Pakistan** (city-center coordinates only; never precise GPS)
+   - Default city: **Lahore, Pakistan** (`31.5204, 74.3587`, city-center coordinates only; browser geolocation is strictly opt-in on user click and rounded to 2 decimal places)
    - Default timezone: **Asia/Karachi**
    - Default calculation method: **Karachi**
    - Default Asr method: **Hanafi**
-6. **Granular community sharing consent:** All sharing preferences are **off by default**. Registered members explicitly opt in per category:
-   - Daily completed prayer count
-   - Individual completed prayer indicators
-   - Weekly progress summaries
-   - Monthly progress summaries
-   - Current streak visibility
-   - Never expose missed-prayer statuses, excused statuses or reasons, Qaza records, private notes, email addresses, exact locations, or private denominators that could indirectly reveal excused status.
-7. **Community announcements:** Approved for Phase 6 (`P32–P33`), stored in `announcements` table (admin-managed, authenticated-read via RLS).
-8. **Audience age policy:** **Adults only** in the initial release; no guardian consent system required initially.
-9. **Supabase hosting region:** Prefer **Mumbai (`ap-south-1`)** if available and suitable; verify regional availability and latency before cloud project creation (Phase 6).
-10. **Prayer self-reporting boundary:** PostgreSQL `upsert_my_prayer` strictly rejects future local dates using the user's explicit IANA timezone (`(now() AT TIME ZONE v_tz)::date`). Current-day pre-start-time completion gating is enforced in the UI using Adhan JS; because PostgreSQL does not run astronomical calculations natively, this self-report boundary is explicitly documented rather than overclaimed.
-11. **Private avatar storage:** Avatars stored in a **private** Supabase Storage bucket (`avatars`), restricted to `image/jpeg`, `image/png`, `image/webp` (no SVG, max 2 MB), served via short-lived signed URLs to authorized users only.
-12. **Circle ownership on account deletion:** Users owning circles with other members must explicitly transfer ownership or confirm circle deletion before `delete_my_account` executes.
+6. **Granular community sharing consent:** `privacy_settings` stores 6 independent flags (all `false` by default): 1 discoverability flag (`directory_visible`) plus 5 independent progress-sharing categories (`share_daily_count`, `share_prayer_indicators`, `share_weekly_summary`, `share_monthly_summary`, `share_current_streak`). Never expose missed-prayer statuses, excused statuses or reasons, Qaza records, private notes, email addresses, exact locations, or private denominators that could indirectly reveal excused status. Revocation takes effect immediately on subsequent server reads; previously viewed data cannot be recalled.
+7. **Authoritative server-side prayer start-time enforcement (ADR — Phase 5, resolving Phase 3 limitation):** Implemented pure PostgreSQL NOAA solar astronomy (`private.calculate_prayer_start_utc` in Migration `007`), supporting all 11 Adhan calculation methods and Hanafi/Shafi Asr shadow ratios. `public.upsert_my_prayer` enforces `now() >= (v_start_utc - interval '2 minutes')` for current-day `prayed` and `missed` statuses using authoritative server `now()`, while keeping `excused` allowed on today and strictly rejecting future dates. Verified agreement within `<= 5` minutes against Adhan JS across all 5 daily prayers and verified direct RPC pre-start bypass rejection with zero Edge Function cold-start overhead or quota burn.
+8. **Community announcements:** Implemented in Migration `008` (`announcements` table + `list_announcements` / `admin_publish_announcement` / `admin_archive_announcement` RPCs), rendered calmly on Dashboard and Community pages.
+9. **Audience age policy:** **Adults only** in the initial release; no guardian consent system required initially.
+10. **Supabase hosting region:** Prefer **Mumbai (`ap-south-1`)** if available and suitable; verify current free-tier availability and latency when creating the cloud project.
+11. **Private avatar storage:** Avatars stored in a **private** Supabase Storage bucket (`avatars`), client-side EXIF-stripped and re-encoded to WebP (`max 512x512`, `<= 2 MB`, no SVG), served via 5-minute signed URLs to authorized active members only (self, directory-visible non-blocked members, or circle co-members).
+12. **Circle ownership & safe account deletion:** Users owning circles with other members must transfer ownership or explicitly confirm circle deletion (`p_delete_owned_circles = true`) before `request_account_deletion` executes. Final `auth.users` deletion is handled via the server-side `delete-account` Edge Function (`supabase/functions/delete-account/index.ts`) using `SUPABASE_SERVICE_ROLE_KEY` exclusively on the server.
 13. **Responsive verification matrix:** Unified on 8 viewport widths: `320px, 375px, 390px, 768px, 1024px, 1280px, 1440px, 1920px`.
-14. **Workspace layout:** Development kit promoted to workspace root with Git initialized; original ZIP retained locally as an untracked backup.
+14. **Strict CSP & Security Headers:** Externalized theme initialization to `/public/theme-init.js` so `script-src 'self'` has zero `'unsafe-inline'` or `'unsafe-eval'`. Updated `Permissions-Policy` to `camera=(), microphone=(), geolocation=(self)` so user-initiated approximate city lookup works while keeping third-party frames, camera, and microphone blocked.
+15. **Bundle optimization:** Route-level `React.lazy()` code splitting plus Rollup `manualChunks` (`vendor-react`, `vendor-supabase`, `vendor-radix`, `vendor-charts`, `vendor-motion`) eliminates Vite chunk warnings and keeps Recharts deferred strictly to `/analytics`.
 
-## Remaining Items Before Production Launch (Phase 6)
+## Remaining Owner Actions Before Production Launch
 
-- Owner to create GitHub repo, Supabase cloud project (prefer Mumbai), custom free-tier SMTP (e.g., Resend — required because Supabase Free built-in SMTP is capped at 2 emails/hour), optional Google OAuth credentials, and Vercel Hobby project.
-- Owner review of final Privacy Notice and Terms of Use (`P38`).
-- Confirm backup/restore drill (`pg_dump`) and data retention window (`P39`).
+See [docs/OWNER_ACTIONS.md](docs/OWNER_ACTIONS.md) and [docs/PRODUCTION_SETUP.md](docs/PRODUCTION_SETUP.md):
+- Provision GitHub repository, Supabase cloud project (prefer Mumbai `ap-south-1`), custom free-tier SMTP (required because Supabase Free built-in SMTP is limited to 2 emails/hour), optional Google OAuth credentials, and Vercel Hobby project.
+- Bootstrap the initial super-admin via SQL Editor after creating the owner account.
+- Review and approve `/privacy` and `/terms` (`P38`).
+- Run a preview deployment smoke test (`P40`) and approve production deployment (`P41`).
+- Run an initial cloud `pg_dump` backup verification drill after first deployment.

@@ -156,9 +156,9 @@ describe('Phase 3 Prayer Logs Authorization, Constraints & Concurrency (Local Su
   })
 
   it('3. Enforces strict cross-account read/write isolation and blocks direct table writes', async () => {
-    // Member A logs Fajr today
+    // Member A logs Fajr on yesterday (deterministic regardless of current time of day)
     const { data: savedA, error: saveErr } = await memberA.client.rpc('upsert_my_prayer', {
-      p_local_date: todayKarachi,
+      p_local_date: yesterdayKarachi,
       p_prayer: 'fajr',
       p_status: 'prayed',
     })

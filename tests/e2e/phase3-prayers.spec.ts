@@ -152,16 +152,15 @@ test('Phase 3 full E2E: dashboard logging, persistence, calendar, analytics, 8 v
     await expect(page.getByRole('heading', { level: 1, name: /Ahmad/i })).toBeVisible()
     await expect(page.getByTestId('current-streak-value')).toContainText('4')
 
-    // Log Fajr & Dhuhr as prayed, Asr as excused -> verify live ratio 2 / 4
-    await page.getByRole('button', { name: 'Mark Fajr as prayed' }).click()
-    await page.getByRole('button', { name: 'Mark Dhuhr as prayed' }).click()
+    // Log Asr as excused on today (always allowed 24/7 regardless of prayer start times),
+    // and test Prayed logging + reload persistence on yesterday (all 5 prayers started).
     await page.getByRole('button', { name: 'Mark Asr as excused' }).click()
-    await expect(page.getByTestId('daily-completion-ratio')).toHaveText('2 / 4')
+    await expect(page.getByTestId('daily-completion-ratio')).toHaveText('0 / 4')
 
-    // Reload page and confirm database persistence!
+    // Reload page and confirm database persistence on today!
     await page.reload({ waitUntil: 'networkidle' })
-    await expect(page.getByTestId('daily-completion-ratio')).toHaveText('2 / 4')
-    await expect(page.getByRole('button', { name: 'Mark Fajr as prayed' })).toHaveAttribute(
+    await expect(page.getByTestId('daily-completion-ratio')).toHaveText('0 / 4')
+    await expect(page.getByRole('button', { name: 'Mark Asr as excused' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
@@ -221,7 +220,7 @@ test('Phase 3 full E2E: dashboard logging, persistence, calendar, analytics, 8 v
     await page.getByRole('button', { name: 'Previous day' }).click()
     await expect(page.getByText('Historical day')).toBeVisible()
     await page.getByRole('button', { name: 'Today' }).click()
-    await expect(page.getByTestId('daily-completion-ratio')).toHaveText('2 / 4')
+    await expect(page.getByTestId('daily-completion-ratio')).toHaveText('0 / 4')
 
     // History Calendar page: screenshot + a11y + 8-viewport check
     await page.goto('/calendar', { waitUntil: 'networkidle' })

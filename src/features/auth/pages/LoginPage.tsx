@@ -12,6 +12,8 @@ import { loginSchema } from '@/features/auth/schemas'
 import { toSafeErrorMessage } from '@/lib/errors'
 import { sanitizeRedirectPath } from '@/lib/safe-redirect'
 
+const IS_GOOGLE_OAUTH_ENABLED = import.meta.env.VITE_ENABLE_GOOGLE_OAUTH === 'true'
+
 export function LoginPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -129,24 +131,28 @@ export function LoginPage() {
               Sign in
             </Button>
 
-            <div className="relative py-1">
-              <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                <div className="w-full border-t border-border" />
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="bg-surface px-2 text-text-muted">or</span>
-              </div>
-            </div>
+            {IS_GOOGLE_OAUTH_ENABLED ? (
+              <>
+                <div className="relative py-1">
+                  <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                    <div className="w-full border-t border-border" />
+                  </div>
+                  <div className="relative flex justify-center text-xs">
+                    <span className="bg-surface px-2 text-text-muted">or</span>
+                  </div>
+                </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleGoogleLogin}
-              isLoading={isOAuthLoading}
-            >
-              Continue with Google
-            </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={handleGoogleLogin}
+                  isLoading={isOAuthLoading}
+                >
+                  Continue with Google
+                </Button>
+              </>
+            ) : null}
           </CardContent>
         </form>
 

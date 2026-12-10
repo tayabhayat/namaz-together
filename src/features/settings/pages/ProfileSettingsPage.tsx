@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Trash2, Upload, User } from 'lucide-react'
+import { Download, Trash2, Upload, User } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
@@ -13,10 +13,21 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ui/states'
+import { Switch } from '@/components/ui/switch'
 import {
   fetchMyProfile,
   fetchMySettings,
@@ -27,6 +38,7 @@ import {
   updateMyUsername,
   uploadMyAvatar,
 } from '@/features/auth/api'
+import { useAuth } from '@/features/auth/auth-context'
 import {
   CALCULATION_METHODS,
   displayNameSchema,
@@ -34,6 +46,8 @@ import {
   usernameSchema,
 } from '@/features/auth/schemas'
 import { toSafeErrorMessage } from '@/lib/errors'
+import { clearSensitiveCaches } from '@/lib/query-client'
+import { getSupabaseClient } from '@/lib/supabase'
 
 const COMMON_TIMEZONES = [
   'Asia/Karachi',
@@ -50,6 +64,8 @@ const COMMON_TIMEZONES = [
 
 export function ProfileSettingsPage() {
   const qc = useQueryClient()
+  const navigate = useNavigate()
+  const { signOut } = useAuth()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const profileQuery = useQuery({ queryKey: ['my-profile'], queryFn: fetchMyProfile })
@@ -72,6 +88,10 @@ export function ProfileSettingsPage() {
   const [profileSaving, setProfileSaving] = useState(false)
   const [settingsSaving, setSettingsSaving] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [deleteConfirm, setDeleteConfirm] = useState('')
+  const [deleteOwnedCircles, setDeleteOwnedCircles] = useState(false)
+  const [deletingAccount, setDeletingAccount] = useState(false)
 
   useEffect(() => {
     if (profileQuery.data) {
@@ -169,6 +189,88 @@ export function ProfileSettingsPage() {
       toast.error(toSafeErrorMessage(err))
     } finally {
       setAvatarBusy(false)
+    }
+  }
+
+  async function handleExport(format: 'json' | 'csv') {
+    setExporting(true)
+    try {
+      const supabase = getSupabaseClient()
+      const { data, error } = await supabase.rpc('export_my_data')
+      if (error) throw error
+
+      let content = ''
+      let mime = 'application/json'
+      let ext = 'json'
+
+      if (format === 'json') {
+        content = JSON.stringify(data, null, 2)
+      } else {
+        mime = 'text/csv;charset=utf-8'
+        ext = 'csv'
+        const payload = data as {
+          prayer_logs?: {
+            local_date: string
+            prayer: string
+            status: string
+            timezone_at_entry: string
+            updated_at: string
+          }[]
+        }
+        const rows = payload.prayer_logs ?? []
+        const lines = [
+          'local_date,prayer,status,timezone_at_entry,updated_at',
+          ...rows.map(
+            (r) =>
+              `${r.local_date},${r.prayer},${r.status},"${r.timezone_at_entry}",${r.updated_at}`,
+          ),
+        ]
+        content = lines.join('\n')
+      }
+
+      const blob = new Blob([content], { type: mime })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `namaz-together-export.${ext}`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success(`Personal data exported as ${ext.toUpperCase()}`)
+    } catch (err) {
+      toast.error(toSafeErrorMessage(err))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (deleteConfirm.trim() !== 'DELETE') {
+      toast.error('Type DELETE to confirm permanent account deletion.')
+      return
+    }
+    setDeletingAccount(true)
+    try {
+      const supabase = getSupabaseClient()
+      const { error: fnErr } = await supabase.functions.invoke('delete-account', {
+        body: { confirmText: 'DELETE', deleteOwnedCircles },
+      })
+
+      // If Edge Function runtime is not running locally, fall back safely to RPC cleanup
+      if (fnErr) {
+        const { error: rpcErr } = await supabase.rpc('request_account_deletion', {
+          p_delete_owned_circles: deleteOwnedCircles,
+        })
+        if (rpcErr) throw rpcErr
+      }
+
+      clearSensitiveCaches()
+      await signOut()
+      toast.success('Your account data has been removed and access revoked.')
+      navigate('/login', { replace: true })
+    } catch (err) {
+      toast.error(toSafeErrorMessage(err))
+    } finally {
+      setDeletingAccount(false)
     }
   }
 
@@ -366,6 +468,98 @@ export function ProfileSettingsPage() {
                   </Button>
                 </CardFooter>
               </form>
+            </Card>
+
+            {/* Personal Data Export (P34) & Verified Account Deletion (P35) */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle>Data Export &amp; Account Deletion</CardTitle>
+                <CardDescription>
+                  Download a portable copy of your own prayer logs and Qaza records, or permanently
+                  delete your account.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    isLoading={exporting}
+                    onClick={() => void handleExport('json')}
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    Export JSON
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    isLoading={exporting}
+                    onClick={() => void handleExport('csv')}
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    Export CSV (Prayer Logs)
+                  </Button>
+                </div>
+
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button type="button" variant="danger" size="sm">
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      Delete account
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Permanently delete your account?</DialogTitle>
+                      <DialogDescription>
+                        This immediately revokes access and deletes your profile, prayer logs, Qaza
+                        records, memberships, relationships, private avatar, and login identity.
+                        This action cannot be undone.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div className="flex items-start justify-between gap-3 rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3">
+                        <label htmlFor="delete-owned-circles" className="text-xs text-text-muted">
+                          If I own any shared circles, delete those circles instead of transferring
+                          ownership first.
+                        </label>
+                        <Switch
+                          id="delete-owned-circles"
+                          checked={deleteOwnedCircles}
+                          onCheckedChange={setDeleteOwnedCircles}
+                        />
+                      </div>
+                      <FormField id="delete-confirm-input" label='Type "DELETE" to confirm' required>
+                        <Input
+                          id="delete-confirm-input"
+                          value={deleteConfirm}
+                          onChange={(e) => setDeleteConfirm(e.target.value)}
+                          placeholder="DELETE"
+                          autoComplete="off"
+                        />
+                      </FormField>
+                    </div>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button type="button" variant="secondary">
+                          Cancel
+                        </Button>
+                      </DialogClose>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        isLoading={deletingAccount}
+                        disabled={deleteConfirm.trim() !== 'DELETE'}
+                        onClick={() => void handleDeleteAccount()}
+                      >
+                        Permanently delete
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </CardContent>
             </Card>
           </div>
         )}

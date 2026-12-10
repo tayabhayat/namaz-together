@@ -1,41 +1,51 @@
 # Progress Ledger
 
-> **Current Checkpoint:** Phase 3 (`P13–P18`) complete and verified locally against real local Supabase. Stopped at the Phase 3 checkpoint awaiting owner review before Phase 4 (`P19–P25`).
+> **Current Checkpoint:** **Final Local Release Checkpoint (Phases 1–6 Complete Locally).**
+> **Release Classification:** `Implementation complete` · `Locally verified` · `Ready for production configuration` *(NOT deployed to production; awaiting owner cloud provisioning and approval).*
 
-## Status legend
+## Status Legend
 
 | Label | Meaning |
 |---|---|
-| **Verified locally** | Implemented, with acceptance checks executed on this machine and actual output recorded |
-| **Configured, not externally verified** | Files exist and pass local checks, but the external system (GitHub Actions, Vercel, Google OAuth) has not executed them |
-| **Blocked** | Cannot proceed until a named prerequisite is resolved |
-| **Deferred** | Intentionally postponed to a later task/phase, by decision |
-| **Not started** | No work done |
+| **Verified locally** | Implemented, with acceptance checks executed on this machine against real local Supabase / browsers and actual output recorded |
+| **Configured, not externally verified** | Files exist and pass local checks, but the external platform (GitHub Actions, Vercel, cloud Supabase, Google OAuth) has not executed them |
+| **Awaiting owner review / approval** | Implemented locally and held intentionally for explicit owner sign-off |
 
-## Task ledger
+## Task Ledger (`P01–P42`)
 
 | Task | Status | Actual Verification Evidence |
 |---|---|---|
-| P00–P05 | Verified locally | Repo initialized, docs audited, 11 skills with licenses preserved, bundled Inter font, strict CSP, Docker + local Supabase (`supabase@3.5.0`, `NO_REMOTE_LINK_OK`), `npm audit` = 0 vulnerabilities. |
-| P06 CI & preview config | Deferred (configured locally) | `.github/workflows/ci.yml` and hardened `vercel.json` prepared; live CI run and Vercel preview deferred per owner decision. |
-| P07–P12 Accounts, Invites, Privacy | Verified locally *(Google live round-trip deferred)* | Migration 001 + pgTAP (12/12) + multi-account security integration suite (12/12). Clarified `privacy_settings` UI & `PRIVACY_RULES.md`: 1 discoverability flag (`directory_visible`) + 5 independent progress-sharing categories. |
-| **P13** Prayer DB, RLS & RPCs | **Verified locally (2026-12-09)** | Applied forward Migrations `002_prayer_logs.sql` & `003_prayer_rls_and_rpcs.sql` via `npx supabase migration up`. Enforced composite PK `(user_id, local_date, prayer)`, deny-by-default RLS (`SELECT` own active-member only, direct writes revoked), timezone-validated future-date guard trigger + `upsert_my_prayer`, `clear_my_prayer`, `list_my_prayers` (<= 366 days). Regenerated `src/types/database.ts` (346 lines). pgTAP `001` + `002`: **20/20 PASS**. |
-| **P14** Local Date & Timezone Engine | **Verified locally (2026-12-09)** | `src/features/prayers/domain/date-utils.ts` — explicit IANA timezone resolution (default `Asia/Karachi`), midnight boundaries, DST spring-forward/fall-back, leap years (2024/2028/2100/2000), calendar grids, rolling/weekly/monthly/yearly ranges, never UTC slicing. `tests/unit/date-utils.test.ts`: **5/5 PASS**. |
-| **P15** Daily Prayer Dashboard & Optimistic Rollback | **Verified locally (2026-12-09)** | `DashboardPage.tsx` + shared `PrayerDayEditor.tsx` + `usePrayerLogs.ts` — personalized greeting, local date + timezone badge, Previous/Today/Next navigation, 5 clearly differentiated prayer rows with one-tap Prayed/Missed/Excused/Clear controls, optimistic updates with automatic cache snapshot rollback (`tests/unit/prayer-optimistic.test.tsx`: **PASS**), real personal streak & 7-day consistency summary, 7-day interactive activity strip, loading/empty/error states. No fake prayer timings or community widgets. |
-| **P16** Prayer History & Monthly Calendar | **Verified locally (2026-12-09)** | `HistoryCalendarPage.tsx` (lazy-loaded) — monthly calendar with Prev/Today/Next month controls, non-punitive completion/excused/missed/unlogged badges, future-day disablement, and interactive side-by-side historical prayer editor reusing optimistic mutations. |
-| **P17** Streaks & Consistency Engine | **Verified locally (2026-12-09)** | `src/features/prayers/domain/prayer-analytics.ts` — current & longest streaks (fully excused days neutral, unlogged breaks, open today never breaks active streak), closed-day historical consistency excluding today, separate logging coverage, zero-denominator safe `N/A`, individual prayer breakdown. `tests/unit/prayer-analytics.test.ts`: **4/4 PASS**. |
-| **P18** Personal Analytics & Heatmap | **Verified locally (2026-12-09)** | `AnalyticsPage.tsx` (lazy-loaded Recharts chunk) — Weekly (7d), Monthly (30d), Quarter (90d), Yearly (365d) range selector, hairline summary strip, Recharts completion trend bar chart, individual prayer breakdown chart + accessible `<Table>` equivalent, 16-week calendar activity heatmap, and empty/error states. |
-| P19–P42 | Not started | Awaiting Phase 3 checkpoint approval before beginning Phase 4 (Community & Circles). |
+| P01–P05 Foundation & Local Supabase | **Verified locally** | Workspace initialized, 11 skills audited & installed with licenses, bundled Inter font, WCAG 2.2 AA light/dark tokens, Docker without sudo, `supabase@3.5.0`, isolated local stack (`NO_REMOTE_LINK_OK`), real generated `src/types/database.ts`. |
+| P06 CI & Preview Config | **Configured, not externally verified** | `.github/workflows/ci.yml` and `vercel.json` (hardened headers + SPA rewrite) prepared; live GitHub Actions & Vercel preview await external setup. |
+| P07–P12 Accounts, Invites, Privacy | **Verified locally** *(Google live OAuth deferred)* | Migration `001` (`memberships`, `admin_roles`, `registration_invites`, `profiles`, `user_settings`, `privacy_settings`, private `avatars` bucket), 12 auth/onboarding/settings/privacy pages, Google OAuth safely gated behind `VITE_ENABLE_GOOGLE_OAUTH=false`, pgTAP `001` (12/12) + `phase2-security.test.ts` (12/12). |
+| P13–P18 Prayer Tracking, Calendar & Analytics | **Verified locally** | Migrations `002` & `003`, `date-utils.ts` (5/5 unit), `prayer-analytics.ts` (4/4 unit), `prayer-optimistic.test.tsx` (1/1 rollback), `DashboardPage`, `HistoryCalendarPage`, `AnalyticsPage`, pgTAP `002` (8/8), `phase3-prayers.test.ts` (6/6), `phase3-prayers.spec.ts` (PASS). |
+| P19–P22 Community Directory, Profiles, Follow/Block & Reactions | **Verified locally (2026-12-10)** | Migrations `004` & `006`, `CommunityPage`, `MemberProfilePage`, `SharedProgressView`, `MemberAvatar`. Verified opt-in directory, 5-category granular consent, zero sensitive field leakage, instant revocation, bilateral blocking, allowlisted reactions, and privacy-safe notification trigger. |
+| P23–P25 Private Prayer Circles & Concurrency | **Verified locally (2026-12-10)** | Migration `005`, `CirclesPage`, `CircleDetailPage`. Verified 5-way concurrent single-use circle invite race (= 1 winner), invite revocation, non-member denial, circle sharing never overriding personal privacy flags, owner cannot read private `prayer_logs`, ownership transfer, and leave/remove access revocation. |
+| P26–P27 Prayer Timing Engine, Server Enforcement & Reminders | **Verified locally (2026-12-10)** | `src/features/prayer-times/domain/prayer-times.ts` (Adhan JS, 11 city presets, `tests/unit/prayer-times.test.ts` 4/4 PASS), `PrayerTimesPage`, Dashboard next-prayer countdown + open-tab reminders, and **Migration `007` authoritative PL/pgSQL NOAA solar astronomy (`private.calculate_prayer_start_utc`) inside `upsert_my_prayer`** — verified agreement within <=5 min of Adhan JS and verified direct RPC pre-start rejection (`prayer_not_started_yet`) while allowing `excused` on today. |
+| P28–P30 Challenges, Private Qaza & Notifications | **Verified locally (2026-12-10)** | Migrations `006` & `007`, `ChallengesPage`, `QazaPage`, `NotificationsPage`. Verified optional non-competitive challenges, strictly private Qaza (0 rows visible to other members AND admins), and privacy-safe notification inbox + reminder preference switches. |
+| P31 Theme & Responsive Polish | **Verified locally (2026-12-10)** | Verified all 8 viewport widths (`320, 375, 390, 768, 1024, 1280, 1440, 1920px`) with 0 horizontal overflow, light/dark/system themes, visual screenshot inspection across 11 final screens, and fixed skip-link `scroll-mt-16` sticky-header offset. |
+| P32–P35 Admin, Moderation, Announcements, Export & Account Deletion | **Verified locally (2026-12-10)** | Migration `008`, `AdminPage`, `ProfileSettingsPage` JSON/CSV export & verified deletion dialog, `supabase/functions/delete-account/index.ts`. Verified non-admin RPC denial, zero admin access to raw `prayer_logs`/`qaza_records`, reports queue, announcements publish/archive, audit logs, own-only export, and owned-circle disposition guard on deletion. |
+| P36–P37 Full Security, A11y, Cross-Browser & Perf Verification | **Verified locally (2026-12-10)** | 32/32 pgTAP, 26/26 real DB integration tests, 24/24 unit/domain tests, Chromium + Firefox E2E PASS (WebKit blocked on host OS `libicu74`/`libjpeg-turbo8` — documented honestly), 0 WCAG 2.2 AA violations via `axe-core`, manual vendor chunk splitting (`index.js` 80.8 kB gzip, zero Vite chunk warnings), 0 npm vulnerabilities, secret scan clean. |
+| P38 Privacy Notice & Terms of Use | **Awaiting owner review** | Implemented and WCAG 2.2 AA verified locally at `/privacy` and `/terms` (`LegalPages.tsx`); linked from auth footer and app sidebar; awaiting owner sign-off. |
+| P39 Free-Tier & Backup/Restore Readiness | **Verified locally (2026-12-10)** | Fresh DB reset (`npx supabase db reset`) verified cleanly across migrations `001`–`008`; free-tier quotas, `pg_dump` backup/restore, and rollback procedures documented in `docs/DEPLOYMENT.md` & `docs/PRODUCTION_SETUP.md`. |
+| P40 Preview Deployment & Smoke Tests | **Configured, not externally verified** | Local Journey I `vite preview` + strict CSP smoke test PASSED (`production-preview.spec.ts`); live Vercel preview awaits external setup. |
+| P41 Production Deployment | **Awaiting owner approval** | Held intentionally at release checkpoint; zero remote infrastructure modified. |
+| P42 Launch Checks & Rollback Docs | **Verified locally (2026-12-10)** | Completed `docs/RELEASE_CHECKLIST.md`, `docs/SECURITY_AUDIT.md`, `docs/TEST_REPORT.md`, `docs/PRODUCTION_SETUP.md`, `docs/OWNER_ACTIONS.md`, `docs/KNOWN_LIMITATIONS.md`, and `docs/CHANGELOG.md`. |
 
-## 2026-12-09 Phase 3 Full Regression Results
+## 2026-12-10 Final Release Verification Matrix
 
 | Check | Command | Actual Result |
 |---|---|---|
-| Typecheck | `npm run typecheck` | **PASS** (0 errors against regenerated 346-line `src/types/database.ts`) |
-| Lint | `npm run lint` | **PASS** (0 errors, 0 warnings) |
-| Unit & domain tests | `npm run test` | **PASS** (20/20 across 5 files: `foundation`, `auth-utils`, `date-utils`, `prayer-analytics`, `prayer-optimistic`) |
-| Production build | `npm run build` | **PASS** (`PROD_BUNDLE_CLEAN`, Recharts code-split via `React.lazy`) |
-| Database RLS (pgTAP) | `npx supabase test db` | **PASS** (20/20 across `001` & `002`) |
-| Real DB security & concurrency | `npm run test:integration` | **PASS** (18/18 across Phase 2 `12/12` & Phase 3 `6/6` — anon/uninvited/suspended denial, cross-account read/write denial, direct-write revocation, 10-way concurrent upserts, invalid enums, future-date rejection, timezone-change preservation, >366-day range rejection) |
-| E2E + 8 viewports + WCAG 2.2 AA | `npx playwright test` | **PASS** (12/12 — live logging + hard reload persistence, history calendar, analytics + empty state, 0 overflow across all 8 widths, 0 axe WCAG 2.2 AA violations in light & dark themes, 0 console/network errors) |
-| Dependency audit | `npm audit` | **PASS** (0 vulnerabilities) |
+| TypeScript strict check | `npm run typecheck` | **PASS** (0 errors against 742-line generated `src/types/database.ts`) |
+| ESLint | `npm run lint` | **PASS** (0 errors, 0 warnings) |
+| Unit, domain & optimistic rollback | `npm run test` | **PASS** (6/6 files, **24/24 tests**) |
+| Production build & bundle check | `npm run build` | **PASS** (0 chunk warnings; `index.js` 286.5 kB / 80.8 kB gzip; `PROD_BUNDLE_CLEAN`) |
+| Fresh DB migration reset (`001–008`) | `npx supabase db reset` | **PASS** (all 8 migrations applied cleanly from scratch) |
+| Database RLS & security (pgTAP) | `npx supabase test db` | **PASS** (3/3 files, **32/32 tests**) |
+| Real local Supabase integration & security | `npm run test:integration` | **PASS** (3/3 files, **26/26 tests**: Phase 2 12/12, Phase 3 6/6, Phases 4–6 8/8) |
+| Playwright Chromium E2E (Phases 1–6) | `npx playwright test --project=chromium --workers=2` + `phase4-6-release.spec.ts` | **PASS** (13/13 active dev tests + 0 WCAG 2.2 AA violations + 0 overflow across 8 viewports + 0 console/network errors) |
+| Playwright Firefox E2E (Phases 4–6) | `npx playwright test tests/e2e/phase4-6-release.spec.ts --project=firefox` | **PASS** (1/1, 46.9s) |
+| Playwright WebKit E2E | `npx playwright test tests/e2e/phase4-6-release.spec.ts --project=webkit` | **BLOCKED (host OS)** — missing `libicu74` & `libjpeg-turbo8` (requires root `apt-get`; runs in CI via `playwright install --with-deps`) |
+| Journey I Production Preview + Strict CSP | `VERIFY_PROD_PREVIEW=true PLAYWRIGHT_BASE_URL=http://127.0.0.1:4174 npx playwright test tests/e2e/production-preview.spec.ts --project=chromium` | **PASS** (1/1, 0 CSP violations, all headers verified, `/dev/showcase` returns 404) |
+| Dependency security audit | `npm audit` | **PASS** (0 vulnerabilities) |
+| Secret & tracked-file scan | `git ls-files` + `grep` over `src/ public/ index.html vercel.json` | **PASS** (`TRACKED_FILES_CLEAN`, `CLIENT_BUNDLE_SECRETS_CLEAN`) |

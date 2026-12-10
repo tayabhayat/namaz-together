@@ -1,8 +1,13 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { QueryClientContext, useQuery } from '@tanstack/react-query'
 import {
   BarChart3,
+  Bell,
+  BookOpen,
   CalendarDays,
+  CircleDot,
   Clock,
+  Flag,
   Home,
   Layers,
   Lock,
@@ -11,62 +16,133 @@ import {
   Monitor,
   Moon,
   Settings,
+  Shield,
   ShieldCheck,
   Sun,
   Users,
   X,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { NavLink, useNavigate } from 'react-router'
+import { useContext, useState, type ReactNode } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router'
 import { useTheme, type ThemePreference } from '@/app/theme-context'
 import { useAuth } from '@/features/auth/auth-context'
+import { listMyNotifications } from '@/features/notifications/api'
 import { cn } from '@/lib/cn'
+import { isSupabaseConfigured } from '@/lib/supabase'
 
 interface NavItem {
   to: string
   label: string
   icon: typeof Home
-  devOnly?: boolean
+  exact?: boolean
+  badgeCount?: number
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: Home },
-  { to: '/calendar', label: 'History', icon: CalendarDays },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/prayer-times', label: 'Prayer Times', icon: Clock },
-  { to: '/community', label: 'Community', icon: Users },
-  { to: '/settings', label: 'Profile & Settings', icon: Settings },
-  { to: '/settings/privacy', label: 'Privacy & Sharing', icon: Lock },
-  ...(import.meta.env.DEV
-    ? [{ to: '/dev/showcase', label: 'UI Showcase (Dev)', icon: Layers, devOnly: true }]
-    : []),
-]
+interface NavGroup {
+  label: string
+  items: NavItem[]
+}
 
-function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+function UnreadNotificationsBadge({ enabled }: { enabled: boolean }) {
+  const notificationsQuery = useQuery({
+    queryKey: ['my-notifications'],
+    queryFn: listMyNotifications,
+    enabled,
+    staleTime: 60_000,
+  })
+  const unreadCount = (notificationsQuery.data ?? []).filter((n) => !n.read_at).length
+  if (unreadCount <= 0) return null
   return (
-    <nav aria-label="Primary navigation" className="flex flex-1 flex-col gap-1 px-3 py-4">
-      {NAV_ITEMS.map((item) => {
-        const Icon = item.icon
-        return (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            end={item.to === '/' || item.to === '/settings'}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              cn(
-                'flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring',
-                isActive
-                  ? 'bg-primary-subtle text-primary-text'
-                  : 'text-text-muted hover:bg-surface-subtle hover:text-text',
-              )
-            }
-          >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{item.label}</span>
-          </NavLink>
-        )
-      })}
+    <span
+      aria-label={`${unreadCount} unread`}
+      className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums"
+    >
+      {unreadCount > 9 ? '9+' : unreadCount}
+    </span>
+  )
+}
+
+function SidebarNav({
+  isAdmin,
+  showNotificationBadge,
+  onNavigate,
+}: {
+  isAdmin: boolean
+  showNotificationBadge: boolean
+  onNavigate?: () => void
+}) {
+  const groups: NavGroup[] = [
+    {
+      label: 'Personal',
+      items: [
+        { to: '/', label: 'Dashboard', icon: Home, exact: true },
+        { to: '/calendar', label: 'History', icon: CalendarDays },
+        { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+        { to: '/prayer-times', label: 'Prayer Times', icon: Clock },
+        { to: '/qaza', label: 'Private Qaza', icon: BookOpen },
+      ],
+    },
+    {
+      label: 'Community',
+      items: [
+        { to: '/community', label: 'Directory', icon: Users },
+        { to: '/circles', label: 'Prayer Circles', icon: CircleDot },
+        { to: '/challenges', label: 'Challenges', icon: Flag },
+        { to: '/notifications', label: 'Notifications', icon: Bell },
+      ],
+    },
+    {
+      label: 'Account',
+      items: [
+        { to: '/settings', label: 'Profile & Settings', icon: Settings, exact: true },
+        { to: '/settings/privacy', label: 'Privacy & Sharing', icon: Lock },
+        ...(isAdmin ? [{ to: '/admin', label: 'Administration', icon: Shield }] : []),
+        ...(import.meta.env.DEV
+          ? [{ to: '/dev/showcase', label: 'UI Showcase (Dev)', icon: Layers }]
+          : []),
+      ],
+    },
+  ]
+
+  return (
+    <nav
+      aria-label="Primary navigation"
+      className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4"
+    >
+      {groups.map((group) => (
+        <div key={group.label} className="space-y-1">
+          <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+            {group.label}
+          </p>
+          {group.items.map((item) => {
+            const Icon = item.icon
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.exact}
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                  cn(
+                    'flex min-h-10 items-center justify-between gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring',
+                    isActive
+                      ? 'bg-primary-subtle text-primary-text'
+                      : 'text-text-muted hover:bg-surface-subtle hover:text-text',
+                  )
+                }
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {item.to === '/notifications' && showNotificationBadge ? (
+                  <UnreadNotificationsBadge enabled={showNotificationBadge} />
+                ) : null}
+              </NavLink>
+            )
+          })}
+        </div>
+      ))}
     </nav>
   )
 }
@@ -131,7 +207,7 @@ function SidebarFooter({ onAfterSignOut }: { onAfterSignOut?: () => void }) {
   const navigate = useNavigate()
 
   return (
-    <div className="border-t border-border p-4 space-y-2">
+    <div className="border-t border-border p-4 space-y-2.5">
       {session ? (
         <button
           type="button"
@@ -147,7 +223,15 @@ function SidebarFooter({ onAfterSignOut }: { onAfterSignOut?: () => void }) {
           <span>Sign out</span>
         </button>
       ) : null}
-      <p className="text-xs text-text-muted">Private &middot; Sharing off by default</p>
+      <div className="flex items-center gap-2 px-1 text-xs text-text-muted">
+        <Link to="/privacy" className="hover:text-text hover:underline">
+          Privacy
+        </Link>
+        <span aria-hidden="true">&middot;</span>
+        <Link to="/terms" className="hover:text-text hover:underline">
+          Terms
+        </Link>
+      </div>
     </div>
   )
 }
@@ -162,6 +246,12 @@ export function AppShell({
   children: ReactNode
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const { session, accountState } = useAuth()
+  const queryClient = useContext(QueryClientContext)
+  const isAdmin = Boolean(accountState?.is_admin)
+  const showNotificationBadge = Boolean(
+    queryClient && isSupabaseConfigured && session && accountState?.membership_status === 'active',
+  )
 
   return (
     <div className="min-h-dvh bg-bg text-text">
@@ -181,7 +271,7 @@ export function AppShell({
           <div className="flex h-16 items-center border-b border-border px-4">
             <BrandMark />
           </div>
-          <SidebarNav />
+          <SidebarNav isAdmin={isAdmin} showNotificationBadge={showNotificationBadge} />
           <SidebarFooter />
         </aside>
 
@@ -218,7 +308,11 @@ export function AppShell({
                         <X className="h-5 w-5" aria-hidden="true" />
                       </DialogPrimitive.Close>
                     </div>
-                    <SidebarNav onNavigate={() => setMobileMenuOpen(false)} />
+                    <SidebarNav
+                      isAdmin={isAdmin}
+                      showNotificationBadge={showNotificationBadge}
+                      onNavigate={() => setMobileMenuOpen(false)}
+                    />
                     <SidebarFooter onAfterSignOut={() => setMobileMenuOpen(false)} />
                   </DialogPrimitive.Content>
                 </DialogPrimitive.Portal>
@@ -240,7 +334,7 @@ export function AppShell({
           <main
             id="main-content"
             tabIndex={-1}
-            className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 focus:outline-none lg:px-6"
+            className="mx-auto w-full max-w-[1440px] flex-1 scroll-mt-16 px-4 py-6 focus:outline-none lg:px-6"
           >
             {children}
           </main>

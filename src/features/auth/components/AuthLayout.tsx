@@ -87,6 +87,15 @@ export function AuthLayout({
             {subtitle ? <p className="text-sm text-text-muted">{subtitle}</p> : null}
           </div>
           {children}
+          <footer className="mt-6 flex items-center justify-center gap-4 text-xs text-text-muted">
+            <Link to="/privacy" className="hover:text-text hover:underline">
+              Privacy Policy
+            </Link>
+            <span aria-hidden="true">&middot;</span>
+            <Link to="/terms" className="hover:text-text hover:underline">
+              Terms of Use
+            </Link>
+          </footer>
         </div>
       </main>
     </div>

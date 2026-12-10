@@ -89,3 +89,24 @@ export function RequireSession({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
+/**
+ * Protects admin UI routes. Always paired with server-side admin_roles checks in PostgreSQL.
+ */
+export function RequireAdmin({ children }: { children: ReactNode }) {
+  const { accountState, isLoading } = useAuth()
+
+  if (!isSupabaseConfigured) {
+    return <>{children}</>
+  }
+
+  if (isLoading || !accountState) {
+    return <GuardLoading />
+  }
+
+  if (!accountState.is_admin) {
+    return <Navigate to="/unauthorized" replace />
+  }
+
+  return <>{children}</>
+}
+

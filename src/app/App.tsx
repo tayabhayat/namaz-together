@@ -1,14 +1,11 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router'
+import { lazy, Suspense, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { MotionConfig } from 'motion/react'
 import { ErrorBoundary } from '@/app/ErrorBoundary'
-import { RequireActiveMember, RequireSession } from '@/app/guards/RouteGuards'
+import { RequireActiveMember, RequireAdmin, RequireSession } from '@/app/guards/RouteGuards'
 import { ThemeProvider } from '@/app/ThemeProvider'
-import { AppShell } from '@/components/layout/AppShell'
-import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { EmptyState } from '@/components/ui/states'
 import { Toaster } from '@/components/ui/toaster'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { AuthCallbackPage } from '@/features/auth/pages/AuthCallbackPage'
@@ -21,37 +18,94 @@ import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
 import { SuspendedPage } from '@/features/auth/pages/SuspendedPage'
 import { UnauthorizedPage } from '@/features/auth/pages/UnauthorizedPage'
 import { VerifyEmailPage } from '@/features/auth/pages/VerifyEmailPage'
+import { NotFoundPage, PrivacyPolicyPage, TermsPage } from '@/features/legal/pages/LegalPages'
 import { DashboardPage } from '@/features/prayers/pages/DashboardPage'
-import { PrivacySettingsPage } from '@/features/settings/pages/PrivacySettingsPage'
-import { ProfileSettingsPage } from '@/features/settings/pages/ProfileSettingsPage'
 import { queryClient } from '@/lib/query-client'
 
-const LazyAnalyticsPage = lazy(() =>
-  import('@/features/analytics/pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
-)
 const LazyHistoryCalendarPage = lazy(() =>
   import('@/features/prayers/pages/HistoryCalendarPage').then((m) => ({
     default: m.HistoryCalendarPage,
   })),
+)
+const LazyAnalyticsPage = lazy(() =>
+  import('@/features/analytics/pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
+)
+const LazyPrayerTimesPage = lazy(() =>
+  import('@/features/prayer-times/pages/PrayerTimesPage').then((m) => ({
+    default: m.PrayerTimesPage,
+  })),
+)
+const LazyCommunityPage = lazy(() =>
+  import('@/features/community/pages/CommunityPage').then((m) => ({
+    default: m.CommunityPage,
+  })),
+)
+const LazyMemberProfilePage = lazy(() =>
+  import('@/features/community/pages/MemberProfilePage').then((m) => ({
+    default: m.MemberProfilePage,
+  })),
+)
+const LazyCirclesPage = lazy(() =>
+  import('@/features/circles/pages/CirclesPage').then((m) => ({ default: m.CirclesPage })),
+)
+const LazyCircleDetailPage = lazy(() =>
+  import('@/features/circles/pages/CircleDetailPage').then((m) => ({
+    default: m.CircleDetailPage,
+  })),
+)
+const LazyChallengesPage = lazy(() =>
+  import('@/features/challenges/pages/ChallengesPage').then((m) => ({
+    default: m.ChallengesPage,
+  })),
+)
+const LazyQazaPage = lazy(() =>
+  import('@/features/qaza/pages/QazaPage').then((m) => ({ default: m.QazaPage })),
+)
+const LazyNotificationsPage = lazy(() =>
+  import('@/features/notifications/pages/NotificationsPage').then((m) => ({
+    default: m.NotificationsPage,
+  })),
+)
+const LazyProfileSettingsPage = lazy(() =>
+  import('@/features/settings/pages/ProfileSettingsPage').then((m) => ({
+    default: m.ProfileSettingsPage,
+  })),
+)
+const LazyPrivacySettingsPage = lazy(() =>
+  import('@/features/settings/pages/PrivacySettingsPage').then((m) => ({
+    default: m.PrivacySettingsPage,
+  })),
+)
+const LazyAdminPage = lazy(() =>
+  import('@/features/admin/pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 )
 
 const DevDesignShowcasePage = import.meta.env.DEV
   ? lazy(() => import('@/features/dev-showcase/DesignShowcasePage'))
   : null
 
-function PlannedPhaseRoute({ title, phase }: { title: string; phase: string }) {
+function RouteSuspense({ children }: { children: ReactNode }) {
   return (
-    <AppShell title={title} subtitle={`Scheduled for ${phase}`}>
-      <EmptyState
-        title={`${title} is scheduled for ${phase}`}
-        description="This route is protected by your active membership and will be implemented in its designated phase."
-        action={
-          <Button asChild variant="outline" size="sm">
-            <Link to="/">Return to Dashboard</Link>
-          </Button>
-        }
-      />
-    </AppShell>
+    <Suspense
+      fallback={
+        <div className="min-h-dvh bg-bg p-6">
+          <div className="mx-auto max-w-4xl space-y-4">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-64 w-full" />
+          </div>
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  )
+}
+
+function ProtectedLazy({ children }: { children: ReactNode }) {
+  return (
+    <RequireActiveMember>
+      <RouteSuspense>{children}</RouteSuspense>
+    </RequireActiveMember>
   )
 }
 
@@ -64,7 +118,7 @@ export function App() {
             <MotionConfig reducedMotion="user">
               <BrowserRouter>
                 <Routes>
-                  {/* Public / Auth routes */}
+                  {/* Public / Auth / Legal routes */}
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/invite" element={<InvitePage />} />
                   <Route path="/register" element={<RegisterPage />} />
@@ -73,6 +127,8 @@ export function App() {
                   <Route path="/reset-password" element={<ResetPasswordPage />} />
                   <Route path="/auth/callback" element={<AuthCallbackPage />} />
                   <Route path="/unauthorized" element={<UnauthorizedPage />} />
+                  <Route path="/privacy" element={<PrivacyPolicyPage />} />
+                  <Route path="/terms" element={<TermsPage />} />
 
                   {/* Authenticated lifecycle routes */}
                   <Route
@@ -105,64 +161,108 @@ export function App() {
                   <Route
                     path="/calendar"
                     element={
-                      <RequireActiveMember>
-                        <Suspense
-                          fallback={
-                            <div className="p-6">
-                              <Skeleton className="h-64 w-full" />
-                            </div>
-                          }
-                        >
-                          <LazyHistoryCalendarPage />
-                        </Suspense>
-                      </RequireActiveMember>
+                      <ProtectedLazy>
+                        <LazyHistoryCalendarPage />
+                      </ProtectedLazy>
                     }
                   />
                   <Route
                     path="/analytics"
                     element={
-                      <RequireActiveMember>
-                        <Suspense
-                          fallback={
-                            <div className="p-6">
-                              <Skeleton className="h-64 w-full" />
-                            </div>
-                          }
-                        >
-                          <LazyAnalyticsPage />
-                        </Suspense>
-                      </RequireActiveMember>
-                    }
-                  />
-                  <Route
-                    path="/settings"
-                    element={
-                      <RequireActiveMember>
-                        <ProfileSettingsPage />
-                      </RequireActiveMember>
-                    }
-                  />
-                  <Route
-                    path="/settings/privacy"
-                    element={
-                      <RequireActiveMember>
-                        <PrivacySettingsPage />
-                      </RequireActiveMember>
+                      <ProtectedLazy>
+                        <LazyAnalyticsPage />
+                      </ProtectedLazy>
                     }
                   />
                   <Route
                     path="/prayer-times"
                     element={
-                      <RequireActiveMember>
-                        <PlannedPhaseRoute title="Prayer Times" phase="Phase 5" />
-                      </RequireActiveMember>
+                      <ProtectedLazy>
+                        <LazyPrayerTimesPage />
+                      </ProtectedLazy>
+                    }
+                  />
+                  <Route
+                    path="/qaza"
+                    element={
+                      <ProtectedLazy>
+                        <LazyQazaPage />
+                      </ProtectedLazy>
                     }
                   />
                   <Route
                     path="/community"
                     element={
+                      <ProtectedLazy>
+                        <LazyCommunityPage />
+                      </ProtectedLazy>
+                    }
+                  />
+                  <Route
+                    path="/u/:username"
+                    element={
+                      <ProtectedLazy>
+                        <LazyMemberProfilePage />
+                      </ProtectedLazy>
+                    }
+                  />
+                  <Route
+                    path="/circles"
+                    element={
+                      <ProtectedLazy>
+                        <LazyCirclesPage />
+                      </ProtectedLazy>
+                    }
+                  />
+                  <Route
+                    path="/circles/:id"
+                    element={
+                      <ProtectedLazy>
+                        <LazyCircleDetailPage />
+                      </ProtectedLazy>
+                    }
+                  />
+                  <Route
+                    path="/challenges"
+                    element={
+                      <ProtectedLazy>
+                        <LazyChallengesPage />
+                      </ProtectedLazy>
+                    }
+                  />
+                  <Route
+                    path="/notifications"
+                    element={
+                      <ProtectedLazy>
+                        <LazyNotificationsPage />
+                      </ProtectedLazy>
+                    }
+                  />
+                  <Route
+                    path="/settings"
+                    element={
+                      <ProtectedLazy>
+                        <LazyProfileSettingsPage />
+                      </ProtectedLazy>
+                    }
+                  />
+                  <Route
+                    path="/settings/privacy"
+                    element={
+                      <ProtectedLazy>
+                        <LazyPrivacySettingsPage />
+                      </ProtectedLazy>
+                    }
+                  />
+                  <Route
+                    path="/admin"
+                    element={
                       <RequireActiveMember>
-                        <PlannedPhaseRoute title="Community" phase="Phase 4" />
+                        <RequireAdmin>
+                          <RouteSuspense>
+                            <LazyAdminPage />
+                          </RouteSuspense>
+                        </RequireAdmin>
                       </RequireActiveMember>
                     }
                   />
@@ -172,27 +272,14 @@ export function App() {
                     <Route
                       path="/dev/showcase"
                       element={
-                        <Suspense
-                          fallback={
-                            <div className="p-6">
-                              <Skeleton className="h-32 w-full" />
-                            </div>
-                          }
-                        >
+                        <RouteSuspense>
                           <DevDesignShowcasePage />
-                        </Suspense>
+                        </RouteSuspense>
                       }
                     />
                   ) : null}
 
-                  <Route
-                    path="*"
-                    element={
-                      <RequireActiveMember>
-                        <DashboardPage />
-                      </RequireActiveMember>
-                    }
-                  />
+                  <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </BrowserRouter>
               <Toaster />
