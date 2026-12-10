@@ -4,20 +4,38 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Flame,
   Globe,
+  Megaphone,
   Sparkles,
+  X,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/states'
+import { adminListAnnouncements } from '@/features/admin/api'
 import { fetchMyProfile, fetchMySettings } from '@/features/auth/api'
-import { PrayerDayEditor } from '@/features/prayers/components/PrayerDayEditor'
+import { fetchReminderPreferences } from '@/features/notifications/api'
+import {
+  calculatePrayerSchedule,
+  formatTimeInTimeZone,
+  getNextUpcomingPrayer,
+  getTomorrowSchedule,
+  isValidCoordinates,
+  type CalculationMethodName,
+  type MadhabName,
+} from '@/features/prayer-times/domain/prayer-times'
+import {
+  PrayerDayEditor,
+  type PrayerRowTimeHint,
+} from '@/features/prayers/components/PrayerDayEditor'
 import {
   addDays,
   compareLocalDates,
@@ -36,6 +54,8 @@ import {
   computeStreaks,
   formatPercentDisplay,
   formatRatioDisplay,
+  PRAYER_LABELS,
+  PRAYERS,
   summarizeDay,
   type PrayerName,
   type PrayerStatus,
@@ -46,14 +66,108 @@ import { cn } from '@/lib/cn'
 export function DashboardPage() {
   const profileQuery = useQuery({ queryKey: ['my-profile'], queryFn: fetchMyProfile })
   const settingsQuery = useQuery({ queryKey: ['my-settings'], queryFn: fetchMySettings })
+  const reminderPrefsQuery = useQuery({
+    queryKey: ['my-reminder-prefs'],
+    queryFn: fetchReminderPreferences,
+  })
+  const announcementsQuery = useQuery({
+    queryKey: ['announcements'],
+    queryFn: adminListAnnouncements,
+    staleTime: 120_000,
+  })
+
+  const [dismissedAnnouncementIds, setDismissedAnnouncementIds] = useState<string[]>([])
+  const [now, setNow] = useState(() => new Date())
+  const remindedKeysRef = useRef<Set<string>>(new Set())
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
 
   const timeZone = resolveTimeZone(settingsQuery.data?.timezone)
-  const today = useMemo(() => getLocalDateInTimeZone(new Date(), timeZone), [timeZone])
-  const greeting = useMemo(() => getTimeOfDayGreeting(new Date(), timeZone), [timeZone])
+  const today = useMemo(() => getLocalDateInTimeZone(now, timeZone), [now, timeZone])
+  const greeting = useMemo(() => getTimeOfDayGreeting(now, timeZone), [now, timeZone])
 
   const [selectedDate, setSelectedDate] = useState<LocalDate | null>(null)
   const activeDate = selectedDate && !isFutureLocalDate(selectedDate, today) ? selectedDate : today
   const isToday = activeDate === today
+
+  const todaySchedule = useMemo(() => {
+    const s = settingsQuery.data
+    if (!s || !isValidCoordinates(s.city_lat, s.city_lng)) return null
+    return calculatePrayerSchedule({
+      localDate: today,
+      lat: s.city_lat,
+      lng: s.city_lng,
+      timezone: timeZone,
+      method: (s.calculation_method as CalculationMethodName) || 'Karachi',
+      madhab: (s.madhab as MadhabName) || 'Hanafi',
+    })
+  }, [settingsQuery.data, today, timeZone])
+
+  const tomorrowSchedule = useMemo(() => {
+    const s = settingsQuery.data
+    if (!todaySchedule || !s || !isValidCoordinates(s.city_lat, s.city_lng)) return null
+    return getTomorrowSchedule(todaySchedule, s.city_lat as number, s.city_lng as number)
+  }, [todaySchedule, settingsQuery.data])
+
+  const nextPrayer = useMemo(() => {
+    if (!todaySchedule) return null
+    return getNextUpcomingPrayer({ now, todaySchedule, tomorrowSchedule })
+  }, [now, todaySchedule, tomorrowSchedule])
+
+  // Gentle in-site (and optional browser) prayer reminder while the tab is open
+  useEffect(() => {
+    if (!todaySchedule || !reminderPrefsQuery.data) return
+    const prefs = reminderPrefsQuery.data
+    if (!prefs.in_site_enabled && !prefs.browser_enabled) return
+
+    const nowMs = now.getTime()
+    for (const prayer of PRAYERS) {
+      if (!prefs.prayers[prayer]) continue
+      const startMs = todaySchedule[prayer].getTime()
+      const diffMs = nowMs - startMs
+      const key = `${today}:${prayer}`
+      if (diffMs >= 0 && diffMs < 60_000 && !remindedKeysRef.current.has(key)) {
+        remindedKeysRef.current.add(key)
+        if (prefs.in_site_enabled) {
+          toast.info(`${PRAYER_LABELS[prayer]} time has begun`, {
+            description: `${formatTimeInTimeZone(todaySchedule[prayer], timeZone)} (${timeZone})`,
+          })
+        }
+        if (
+          prefs.browser_enabled &&
+          typeof Notification !== 'undefined' &&
+          Notification.permission === 'granted'
+        ) {
+          try {
+            new Notification(`${PRAYER_LABELS[prayer]} time — Namaz Together`, {
+              body: `Calculated start time: ${formatTimeInTimeZone(todaySchedule[prayer], timeZone)}`,
+            })
+          } catch {
+            // Browser may block Notification constructor in some contexts
+          }
+        }
+      }
+    }
+  }, [now, todaySchedule, reminderPrefsQuery.data, today, timeZone])
+
+  // Build prayer time hints for today's checklist (matches server 2-minute buffer)
+  const todayPrayerHints = useMemo<Partial<Record<PrayerName, PrayerRowTimeHint>> | undefined>(() => {
+    if (!isToday || !todaySchedule) return undefined
+    const bufferMs = 2 * 60 * 1000
+    const nowMs = now.getTime()
+    const hints: Partial<Record<PrayerName, PrayerRowTimeHint>> = {}
+    for (const prayer of PRAYERS) {
+      const startDate = todaySchedule[prayer]
+      hints[prayer] = {
+        timeLabel: formatTimeInTimeZone(startDate, timeZone),
+        hasStarted: nowMs >= startDate.getTime() - bufferMs,
+      }
+    }
+    return hints
+  }, [isToday, todaySchedule, now, timeZone])
 
   // Fetch rolling 120-day window ending today (or extending earlier if user navigates further back)
   const baseRange = useMemo(() => getRollingRange(today, 120), [today])
@@ -72,13 +186,13 @@ export function DashboardPage() {
 
   const streaks = useMemo(() => computeStreaks(logs, today), [logs, today])
 
-  const weeklyRange = useMemo(() => {
-    // 7 closed elapsed days (yesterday back 7 days) + today included for daily strip
-    return {
+  const weeklyRange = useMemo(
+    () => ({
       start: addDays(today, -7),
       end: today,
-    }
-  }, [today])
+    }),
+    [today],
+  )
 
   const weeklyStats = useMemo(
     () => computePeriodAnalytics(logs, weeklyRange.start, weeklyRange.end, today),
@@ -104,15 +218,41 @@ export function DashboardPage() {
     })
   }
 
+  const visibleAnnouncements = (announcementsQuery.data ?? []).filter(
+    (a) => !dismissedAnnouncementIds.includes(a.id),
+  )
+
   const firstName = profileQuery.data?.display_name?.split(/\s+/)[0]
   const pageTitle = firstName ? `${greeting}, ${firstName}` : greeting
 
   return (
-    <AppShell
-      title={pageTitle}
-      subtitle={`${formatHumanDate(activeDate)} (${timeZone})`}
-    >
+    <AppShell title={pageTitle} subtitle={`${formatHumanDate(activeDate)} (${timeZone})`}>
       <div className="space-y-6">
+        {/* Community Announcements (only shown when active announcements exist) */}
+        {visibleAnnouncements.map((item) => (
+          <div
+            key={item.id}
+            role="status"
+            className="flex items-start justify-between gap-3 rounded-[var(--radius-card)] border border-primary/25 bg-primary-subtle/50 px-4 py-3 text-sm"
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="font-semibold text-text">{item.title}</p>
+                <p className="mt-0.5 text-xs text-text-muted">{item.body}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label={`Dismiss announcement ${item.title}`}
+              onClick={() => setDismissedAnnouncementIds((prev) => [...prev, item.id])}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-text-muted hover:bg-surface hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        ))}
+
         {/* Compact Date Navigation Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-border bg-surface px-4 py-3 shadow-[var(--shadow-sm)]">
           <div className="flex flex-wrap items-center gap-2">
@@ -202,6 +342,7 @@ export function DashboardPage() {
                 isFuture={isFutureLocalDate(activeDate, today)}
                 pendingPrayer={pendingPrayer}
                 onChangeStatus={handleChangeStatus}
+                prayerTimes={todayPrayerHints}
               />
             )}
 
@@ -238,7 +379,10 @@ export function DashboardPage() {
                       const isSelected = day.localDate === activeDate
                       const allDone = day.eligible > 0 && day.prayed === day.eligible
                       const allExcused = day.excused === 5
-                      const shortDay = formatHumanDate(day.localDate, { weekday: 'short' }).slice(0, 3)
+                      const shortDay = formatHumanDate(day.localDate, { weekday: 'short' }).slice(
+                        0,
+                        3,
+                      )
                       const dayNum = formatHumanDate(day.localDate, { day: 'numeric' })
                       const ratioBadge = day.eligible === 0 ? 'N/A' : `${day.prayed}/${day.eligible}`
                       return (
@@ -254,7 +398,9 @@ export function DashboardPage() {
                               : 'border-border bg-surface-subtle/50 text-text hover:bg-surface-subtle',
                           )}
                         >
-                          <span className="text-[11px] font-medium text-text-muted">{shortDay}</span>
+                          <span className="text-[11px] font-medium text-text-muted">
+                            {shortDay}
+                          </span>
                           <span className="tabular-nums text-xs font-semibold text-text">
                             {dayNum}
                           </span>
@@ -285,8 +431,47 @@ export function DashboardPage() {
             </Card>
           </div>
 
-          {/* Right Column: Personal Consistency & Streak Summary */}
+          {/* Right Column: Next Prayer, Personal Consistency & Streak Summary */}
           <aside className="lg:col-span-4 space-y-6" aria-label="Personal consistency summary">
+            {/* Next Prayer Card (Real Adhan JS Calculation) */}
+            {nextPrayer ? (
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle>Next Prayer</CardTitle>
+                    <Clock className="h-4 w-4 text-primary-text" aria-hidden="true" />
+                  </div>
+                  <CardDescription>
+                    {settingsQuery.data?.city ?? 'Configured location'} &middot;{' '}
+                    {settingsQuery.data?.calculation_method ?? 'Karachi'} (
+                    {settingsQuery.data?.madhab ?? 'Hanafi'})
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex items-baseline justify-between gap-2 rounded-[var(--radius-control)] border border-border bg-surface-subtle px-3.5 py-3">
+                    <div>
+                      <p className="text-sm font-semibold text-text">
+                        {PRAYER_LABELS[nextPrayer.prayer]}
+                        {nextPrayer.isTomorrow ? ' (Tomorrow)' : ''}
+                      </p>
+                      <p className="tabular-nums text-xs text-text-muted">
+                        {formatTimeInTimeZone(nextPrayer.startsAt, timeZone)}
+                      </p>
+                    </div>
+                    <span
+                      data-testid="dashboard-next-countdown"
+                      className="tabular-nums text-lg font-semibold text-primary-text"
+                    >
+                      {nextPrayer.formattedCountdown}
+                    </span>
+                  </div>
+                  <Button asChild variant="outline" size="sm" className="w-full">
+                    <Link to="/prayer-times">Full schedule &amp; settings</Link>
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : null}
+
             <Card>
               <CardHeader>
                 <div className="flex items-center justify-between gap-2">
@@ -393,4 +578,3 @@ export function DashboardPage() {
     </AppShell>
   )
 }
-

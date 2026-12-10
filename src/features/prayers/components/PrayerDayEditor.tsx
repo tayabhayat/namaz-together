@@ -67,6 +67,11 @@ function StatusBadge({ status }: { status: PrayerDisplayStatus }) {
   )
 }
 
+export interface PrayerRowTimeHint {
+  timeLabel: string
+  hasStarted: boolean
+}
+
 interface PrayerDayEditorProps {
   localDate: LocalDate
   summary: DaySummary
@@ -74,6 +79,7 @@ interface PrayerDayEditorProps {
   pendingPrayer: PrayerName | null
   onChangeStatus: (prayer: PrayerName, nextStatus: PrayerStatus | null) => void
   compact?: boolean
+  prayerTimes?: Partial<Record<PrayerName, PrayerRowTimeHint>>
 }
 
 export function PrayerDayEditor({
@@ -83,6 +89,7 @@ export function PrayerDayEditor({
   pendingPrayer,
   onChangeStatus,
   compact = false,
+  prayerTimes,
 }: PrayerDayEditorProps) {
   const ratioLabel = formatRatioDisplay(summary.prayedCount, summary.eligibleCount)
   const progressValue = summary.eligibleCount === 0 ? 0 : summary.prayedCount
@@ -134,7 +141,10 @@ export function PrayerDayEditor({
           const Icon = PRAYER_ICONS[prayer]
           const status = summary.statuses[prayer]
           const isPending = pendingPrayer === prayer
+          const timeHint = prayerTimes?.[prayer]
+          const notStartedYet = Boolean(timeHint && !timeHint.hasStarted)
           const disabled = isFuture || isPending
+          const prayedMissedDisabled = disabled || notStartedYet
 
           return (
             <li
@@ -163,9 +173,18 @@ export function PrayerDayEditor({
                     <span className="text-sm font-semibold text-text">
                       {PRAYER_LABELS[prayer]}
                     </span>
+                    {timeHint ? (
+                      <span className="tabular-nums text-xs text-text-muted">
+                        {timeHint.timeLabel}
+                      </span>
+                    ) : null}
                     <StatusBadge status={status} />
                   </div>
-                  <p className="text-xs text-text-muted">{PRAYER_DESCRIPTIONS[prayer]}</p>
+                  <p className="text-xs text-text-muted">
+                    {notStartedYet && timeHint
+                      ? `Starts at ${timeHint.timeLabel} — Prayed and Missed open at prayer time`
+                      : PRAYER_DESCRIPTIONS[prayer]}
+                  </p>
                 </div>
               </div>
 
@@ -177,7 +196,7 @@ export function PrayerDayEditor({
               >
                 <button
                   type="button"
-                  disabled={disabled}
+                  disabled={prayedMissedDisabled}
                   aria-pressed={status === 'prayed'}
                   aria-label={`Mark ${PRAYER_LABELS[prayer]} as prayed`}
                   onClick={() => onChangeStatus(prayer, status === 'prayed' ? null : 'prayed')}
@@ -194,7 +213,7 @@ export function PrayerDayEditor({
 
                 <button
                   type="button"
-                  disabled={disabled}
+                  disabled={prayedMissedDisabled}
                   aria-pressed={status === 'missed'}
                   aria-label={`Mark ${PRAYER_LABELS[prayer]} as missed`}
                   onClick={() => onChangeStatus(prayer, status === 'missed' ? null : 'missed')}
