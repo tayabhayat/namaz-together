@@ -22,12 +22,15 @@ export function PrivacyPolicyPage() {
             sensitive personal data.
           </p>
           <section className="space-y-1.5">
-            <h2 className="text-sm font-semibold text-text">1. What We Collect</h2>
+            <h2 className="text-sm font-semibold text-text">1. What We Collect &amp; How Authentication Works</h2>
             <p>
               We collect only the minimum information required to operate your account: your email
-              address (for authentication and password recovery), chosen username, display name,
-              optional profile picture (stored privately with EXIF/GPS metadata stripped), city-level
-              prayer timing preferences, and the prayer/Qaza records you explicitly enter.
+              address (used as your sign-in identifier), full name, auto-generated or chosen
+              username, optional profile picture (stored privately with EXIF/GPS metadata stripped),
+              city-level prayer timing preferences, and the prayer/Qaza records you explicitly enter.
+              In this initial release, accounts do not use third-party email/SMTP verification, so
+              email addresses are sign-in credentials rather than independently verified identities;
+              all authorization is keyed strictly to your unique internal account ID.
             </p>
           </section>
           <section className="space-y-1.5">
@@ -49,12 +52,14 @@ export function PrivacyPolicyPage() {
             </p>
           </section>
           <section className="space-y-1.5">
-            <h2 className="text-sm font-semibold text-text">4. Data Export &amp; Account Deletion</h2>
+            <h2 className="text-sm font-semibold text-text">4. Password Changes, Data Export &amp; Account Deletion</h2>
             <p>
-              You may export your own records (JSON/CSV) or permanently delete your account at any
-              time from Profile &amp; Settings. Account deletion immediately revokes access and
-              removes your profile, prayer logs, Qaza records, relationships, private avatar, and
-              authentication identity.
+              Automated email-based password recovery is not enabled in the initial release because
+              no external email delivery service is connected. While signed in, you can change your
+              password anytime from Profile &amp; Settings after confirming your current password.
+              You may also export your own records (JSON/CSV) or permanently delete your account at
+              any time; account deletion immediately revokes access and removes your profile, prayer
+              logs, Qaza records, relationships, private avatar, and authentication identity.
             </p>
           </section>
           <section className="space-y-1.5">
@@ -100,10 +105,12 @@ export function TermsPage() {
             </p>
           </section>
           <section className="space-y-1.5">
-            <h2 className="text-sm font-semibold text-text">2. Adult Friends-and-Family Audience</h2>
+            <h2 className="text-sm font-semibold text-text">2. Friends-and-Family Audience &amp; Accounts</h2>
             <p>
-              The initial release is intended for adult friends and family invited by an
-              administrator. Registration is completely free and non-commercial.
+              This application is completely free and non-commercial, intended for adult friends and
+              family. You are responsible for keeping your password secure; automated email-based
+              password reset is not enabled in the initial release. Authenticated users may change
+              their password anytime from Profile &amp; Settings.
             </p>
           </section>
           <section className="space-y-1.5">
@@ -155,4 +162,3 @@ export function NotFoundPage() {
     </AuthLayout>
   )
 }
-

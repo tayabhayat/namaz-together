@@ -33,6 +33,7 @@ const SAFE_ERROR_MESSAGES: Record<string, string> = {
   challenge_not_found: 'This challenge could not be found.',
   qaza_not_found: 'This Qaza record could not be found.',
   cannot_suspend_self: 'Administrators cannot suspend their own account.',
+  'Current password is incorrect.': 'Current password is incorrect.',
 }
 
 /**

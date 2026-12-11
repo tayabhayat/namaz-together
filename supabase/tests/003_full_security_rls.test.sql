@@ -103,20 +103,20 @@ select throws_ok(
   'anon cannot execute register_and_activate_account'
 );
 
--- Verify unverified active member (email_confirmed_at IS NULL) is strictly blocked from community/sharing/export
+-- Verify suspended member is strictly denied community, sharing, circles, and export (UUID-authoritative)
 reset role;
 do $$
 declare
-  v_unverified_id uuid := '11111111-1111-4111-8111-111111111111';
+  v_susp_id uuid := '11111111-1111-4111-8111-111111111111';
 begin
   insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
-  values (v_unverified_id, 'authenticated', 'authenticated', 'pgtap_unverified@local.test', 'x', null, '{}'::jsonb, '{}'::jsonb, now(), now());
+  values (v_susp_id, 'authenticated', 'authenticated', 'pgtap_suspended@local.test', 'x', null, '{}'::jsonb, '{}'::jsonb, now(), now());
 
-  insert into public.memberships (user_id, status) values (v_unverified_id, 'active');
+  insert into public.memberships (user_id, status) values (v_susp_id, 'suspended');
   insert into public.profiles (user_id, username, display_name, onboarding_completed_at)
-  values (v_unverified_id, 'pgtap_unverified_usr', 'Unverified User', now());
-  insert into public.user_settings (user_id) values (v_unverified_id);
-  insert into public.privacy_settings (user_id) values (v_unverified_id);
+  values (v_susp_id, 'pgtap_suspended_usr', 'Suspended User', now());
+  insert into public.user_settings (user_id) values (v_susp_id);
+  insert into public.privacy_settings (user_id) values (v_susp_id);
 end $$;
 
 set local role authenticated;
@@ -124,23 +124,27 @@ select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111
 
 select throws_ok(
   $$select public.set_my_privacy(true, false, false, false, false, false)$$,
-  'email_not_verified',
-  'unverified active member cannot enable privacy sharing flags'
+  '42501',
+  null,
+  'suspended member cannot update privacy sharing flags'
 );
 select throws_ok(
   $$select * from public.list_community_directory(current_date)$$,
-  'email_not_verified',
-  'unverified active member cannot browse community directory'
+  '42501',
+  null,
+  'suspended member cannot browse community directory'
 );
 select throws_ok(
-  $$select public.create_circle('Blocked Unverified Circle')$$,
-  'email_not_verified',
-  'unverified active member cannot create private circles'
+  $$select public.create_circle('Blocked Suspended Circle')$$,
+  '42501',
+  null,
+  'suspended member cannot create private circles'
 );
 select throws_ok(
   $$select public.export_my_data()$$,
-  'email_not_verified',
-  'unverified active member cannot run sensitive data export'
+  '42501',
+  null,
+  'suspended member cannot export data'
 );
 
 select * from finish();

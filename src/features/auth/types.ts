@@ -8,7 +8,6 @@ export type RegistrationMode = 'invite_only' | 'open'
 
 export interface AccountState {
   user_id: string
-  email_confirmed: boolean
   membership_status: MembershipStatus | null
   is_admin: boolean
   registration_mode: RegistrationMode

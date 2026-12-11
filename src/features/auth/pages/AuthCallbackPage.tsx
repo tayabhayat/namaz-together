@@ -15,9 +15,8 @@ import { toSafeErrorMessage } from '@/lib/errors'
 import { getSupabaseClient } from '@/lib/supabase'
 
 /**
- * Handles PKCE callbacks from both Email Confirmation links and Google OAuth.
- * Auto-activates accounts that completed the combined registration form (zero extra onboarding step),
- * while strictly enforcing server-side invite-only mode whenever enabled by an administrator.
+ * Handles session finalization and single-step account activation.
+ * Enforces server-side open or invite-only membership rules keyed by auth.uid().
  */
 export function AuthCallbackPage() {
   const navigate = useNavigate()
@@ -63,9 +62,8 @@ export function AuthCallbackPage() {
           return
         }
 
-        // Redeem pending invite if user arrived via an invite link
         const pendingToken = getPendingInvite()
-        if (!state.membership_status && pendingToken && state.email_confirmed) {
+        if (!state.membership_status && pendingToken) {
           try {
             await redeemRegistrationInvite(pendingToken)
             clearPendingInvite()
@@ -77,7 +75,6 @@ export function AuthCallbackPage() {
           }
         }
 
-        // Try seamless single-step activation using signup metadata (no extra onboarding step!)
         if (state && state.membership_status !== 'active') {
           const canAutoActivate =
             state.membership_status === 'pending_onboarding' || state.registration_mode === 'open'
@@ -87,19 +84,12 @@ export function AuthCallbackPage() {
               await registerAndActivateAccount()
               state = await refreshAccountState()
             } catch {
-              // If metadata lacked full_name (e.g., legacy admin-created or OAuth user),
-              // ensure membership exists when open and fall back to /onboarding.
-              if (
-                state &&
-                !state.membership_status &&
-                state.registration_mode === 'open' &&
-                state.email_confirmed
-              ) {
+              if (state && !state.membership_status && state.registration_mode === 'open') {
                 try {
                   await joinOpenRegistration()
                   state = await refreshAccountState()
                 } catch {
-                  // Handled by redirect checks below
+                  // Handled by redirects below
                 }
               }
             }
@@ -110,8 +100,6 @@ export function AuthCallbackPage() {
 
         if (state.membership_status === 'active') {
           navigate('/', { replace: true })
-        } else if (!state.email_confirmed) {
-          navigate('/verify-email', { replace: true })
         } else if (!state.membership_status) {
           navigate('/invite', { replace: true })
         } else if (state.membership_status === 'pending_onboarding') {
@@ -121,7 +109,7 @@ export function AuthCallbackPage() {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(toSafeErrorMessage(err, 'Unable to complete sign-in. The link may have expired.'))
+          setError(toSafeErrorMessage(err, 'Unable to complete sign-in. Please try signing in again.'))
         }
       }
     }

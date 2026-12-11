@@ -3,26 +3,18 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { MotionConfig } from 'motion/react'
 import { ErrorBoundary } from '@/app/ErrorBoundary'
-import {
-  RequireActiveMember,
-  RequireAdmin,
-  RequireSession,
-  RequireVerifiedEmail,
-} from '@/app/guards/RouteGuards'
+import { RequireActiveMember, RequireAdmin, RequireSession } from '@/app/guards/RouteGuards'
 import { ThemeProvider } from '@/app/ThemeProvider'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Toaster } from '@/components/ui/toaster'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { AuthCallbackPage } from '@/features/auth/pages/AuthCallbackPage'
-import { ForgotPasswordPage } from '@/features/auth/pages/ForgotPasswordPage'
 import { InvitePage } from '@/features/auth/pages/InvitePage'
 import { LoginPage } from '@/features/auth/pages/LoginPage'
 import { OnboardingPage } from '@/features/auth/pages/OnboardingPage'
 import { RegisterPage } from '@/features/auth/pages/RegisterPage'
-import { ResetPasswordPage } from '@/features/auth/pages/ResetPasswordPage'
 import { SuspendedPage } from '@/features/auth/pages/SuspendedPage'
 import { UnauthorizedPage } from '@/features/auth/pages/UnauthorizedPage'
-import { VerifyEmailPage } from '@/features/auth/pages/VerifyEmailPage'
 import { NotFoundPage, PrivacyPolicyPage, TermsPage } from '@/features/legal/pages/LegalPages'
 import { DashboardPage } from '@/features/prayers/pages/DashboardPage'
 import { queryClient } from '@/lib/query-client'
@@ -125,12 +117,13 @@ export function App() {
                 <Routes>
                   {/* Public / Auth / Legal routes */}
                   <Route path="/login" element={<LoginPage />} />
-                  <Route path="/invite" element={<InvitePage />} />
                   <Route path="/register" element={<RegisterPage />} />
-                  <Route path="/verify-email" element={<VerifyEmailPage />} />
-                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                  <Route path="/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="/invite" element={<InvitePage />} />
                   <Route path="/auth/callback" element={<AuthCallbackPage />} />
+                  {/* Dormant email-verification & email-recovery routes redirect cleanly until an email provider is enabled */}
+                  <Route path="/verify-email" element={<Navigate to="/" replace />} />
+                  <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
+                  <Route path="/reset-password" element={<Navigate to="/login" replace />} />
                   <Route path="/unauthorized" element={<UnauthorizedPage />} />
                   <Route path="/privacy" element={<PrivacyPolicyPage />} />
                   <Route path="/terms" element={<TermsPage />} />
@@ -199,9 +192,7 @@ export function App() {
                     path="/community"
                     element={
                       <ProtectedLazy>
-                        <RequireVerifiedEmail title="Community">
-                          <LazyCommunityPage />
-                        </RequireVerifiedEmail>
+                        <LazyCommunityPage />
                       </ProtectedLazy>
                     }
                   />
@@ -209,9 +200,7 @@ export function App() {
                     path="/u/:username"
                     element={
                       <ProtectedLazy>
-                        <RequireVerifiedEmail title="Member Profile">
-                          <LazyMemberProfilePage />
-                        </RequireVerifiedEmail>
+                        <LazyMemberProfilePage />
                       </ProtectedLazy>
                     }
                   />
@@ -219,9 +208,7 @@ export function App() {
                     path="/circles"
                     element={
                       <ProtectedLazy>
-                        <RequireVerifiedEmail title="Private Prayer Circles">
-                          <LazyCirclesPage />
-                        </RequireVerifiedEmail>
+                        <LazyCirclesPage />
                       </ProtectedLazy>
                     }
                   />
@@ -229,9 +216,7 @@ export function App() {
                     path="/circles/:id"
                     element={
                       <ProtectedLazy>
-                        <RequireVerifiedEmail title="Private Prayer Circle">
-                          <LazyCircleDetailPage />
-                        </RequireVerifiedEmail>
+                        <LazyCircleDetailPage />
                       </ProtectedLazy>
                     }
                   />
@@ -239,9 +224,7 @@ export function App() {
                     path="/challenges"
                     element={
                       <ProtectedLazy>
-                        <RequireVerifiedEmail title="Consistency Challenges">
-                          <LazyChallengesPage />
-                        </RequireVerifiedEmail>
+                        <LazyChallengesPage />
                       </ProtectedLazy>
                     }
                   />

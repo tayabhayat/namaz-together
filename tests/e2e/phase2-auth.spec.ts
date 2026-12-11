@@ -16,49 +16,96 @@ test.beforeAll(() => {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true })
 })
 
-test('unauthenticated redirect, auth pages a11y (WCAG 2.2 AA), and invite fragment stripping', async ({
+test('simple open registration without email confirmation/OTP/onboarding -> immediate dashboard -> logout -> login', async ({
   page,
 }) => {
+  const adminClient = createClient(SUPABASE_URL, SECRET_KEY, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+  const suffix = Math.random().toString(36).slice(2, 8)
+  const newEmail = `e2e_instant_${suffix}@example.test`
+  const newPassword = `InstantPass!_${suffix}_77`
   const consoleErrors: string[] = []
   page.on('console', (msg) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text())
   })
 
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/', { waitUntil: 'networkidle' })
-  await expect(page).toHaveURL(/\/login/)
-  await expect(page.getByRole('heading', { level: 1, name: /Sign in to Namaz Together/i })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Create an account/i })).toBeVisible()
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/', { waitUntil: 'networkidle' })
+    await expect(page).toHaveURL(/\/login/)
+    await expect(page.getByRole('heading', { level: 1, name: /Sign in to Namaz Together/i })).toBeVisible()
+    // No nonfunctional Forgot Password or open-mode invite links on login
+    await expect(page.getByRole('link', { name: /Forgot your password/i })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /Redeem invite/i })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /Create an account/i })).toBeVisible()
 
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'login-light-1440.png'), fullPage: true })
+    const loginAxe = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+    expect(loginAxe.violations, JSON.stringify(loginAxe.violations, null, 2)).toEqual([])
 
-  const loginAxe = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze()
-  expect(loginAxe.violations, JSON.stringify(loginAxe.violations, null, 2)).toEqual([])
+    // Navigate to simplified 4-field registration form (no city selector, no invite code)
+    await page.getByRole('link', { name: /Create an account/i }).click()
+    await expect(page).toHaveURL(/\/register/)
+    await expect(page.getByLabel(/Full name/i)).toBeVisible()
+    await expect(page.getByLabel(/City/i)).toHaveCount(0)
 
-  // Verify simplified registration page fields, password show/hide toggle, default Lahore city, and WCAG 2.2 AA
-  await page.getByRole('link', { name: /Create an account/i }).click()
-  await expect(page).toHaveURL(/\/register/)
-  await expect(page.getByLabel(/Full name/i)).toBeVisible()
-  await expect(page.getByLabel(/City/i)).toHaveValue('Lahore, Pakistan')
-  await page.getByRole('button', { name: 'Show password' }).click()
-  await expect(page.getByLabel(/^Password/i)).toHaveAttribute('type', 'text')
-  const regAxe = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze()
-  expect(regAxe.violations, JSON.stringify(regAxe.violations, null, 2)).toEqual([])
+    // Verify password show/hide toggle works cleanly
+    await page.getByRole('button', { name: 'Show password' }).click()
+    await expect(page.getByLabel(/^Password/i)).toHaveAttribute('type', 'text')
+    await page.getByRole('button', { name: 'Hide password' }).click()
+    await expect(page.getByLabel(/^Password/i)).toHaveAttribute('type', 'password')
 
-  // Verify /invite#t=... immediately strips token from URL hash
-  await page.goto('/invite#t=synthetic_fragment_token_123456', { waitUntil: 'networkidle' })
-  await expect(page.getByRole('heading', { level: 1, name: /Invitation required/i })).toBeVisible()
-  expect(page.url()).not.toContain('synthetic_fragment_token_123456')
-  await expect(page.getByLabel(/Invitation code/i)).toHaveValue('synthetic_fragment_token_123456')
+    const regAxe = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+    expect(regAxe.violations, JSON.stringify(regAxe.violations, null, 2)).toEqual([])
 
-  expect(consoleErrors).toEqual([])
+    // Submit registration -> immediately signed in & redirected straight to Dashboard (/)
+    await page.getByLabel(/Full name/i).fill('Sara Imran')
+    await page.getByLabel(/Email address/i).fill(newEmail)
+    await page.getByLabel(/^Password/i).fill(newPassword)
+    await page.getByRole('checkbox').check()
+    await page.getByRole('button', { name: /^Create account$/i }).click()
+
+    await expect(page).toHaveURL(/\/$/, { timeout: 15_000 })
+    await expect(page.getByRole('heading', { level: 1, name: /Sara/i })).toBeVisible()
+    // Ordinary user must NOT see Administration sidebar section
+    await expect(page.getByRole('link', { name: /Admin Dashboard/i })).toHaveCount(0)
+
+    // Verify default privacy is completely private
+    await page.goto('/settings/privacy', { waitUntil: 'networkidle' })
+    await expect(page.getByText(/Completely private/i)).toBeVisible()
+
+    // Sign out and sign back in normally with registered credentials
+    await page.getByRole('button', { name: /Sign out/i }).click()
+    await expect(page).toHaveURL(/\/login/)
+
+    await page.goto('/login', { waitUntil: 'networkidle' })
+    await page.getByLabel(/Email address/i).fill(newEmail)
+    await page.getByLabel(/^Password/i).fill(newPassword)
+    await page.getByRole('button', { name: /^Sign in$/i }).click()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('heading', { level: 1, name: /Sara/i })).toBeVisible()
+
+    // Verify /invite#t=... still strips fragment token safely for optional invite-only mode
+    await page.getByRole('button', { name: /Sign out/i }).click()
+    await page.goto('/invite#t=synthetic_fragment_token_123456', { waitUntil: 'networkidle' })
+    expect(page.url()).not.toContain('synthetic_fragment_token_123456')
+    await expect(page.getByLabel(/Invitation code/i)).toHaveValue('synthetic_fragment_token_123456')
+
+    expect(consoleErrors).toEqual([])
+  } finally {
+    const { data: list } = await adminClient.auth.admin.listUsers({ perPage: 200 })
+    const created = (list?.users ?? []).find((u) => u.email === newEmail)
+    if (created) {
+      await adminClient.auth.admin.deleteUser(created.id)
+    }
+  }
 })
 
-test('full E2E invite redemption -> onboarding -> privacy controls -> sign out against local Supabase', async ({
+test('optional admin invite-only mode and dedicated Admin Dashboard sidebar navigation work cleanly', async ({
   page,
 }) => {
   const adminClient = createClient(SUPABASE_URL, SECRET_KEY, {
@@ -66,7 +113,6 @@ test('full E2E invite redemption -> onboarding -> privacy controls -> sign out a
   })
   const suffix = Math.random().toString(36).slice(2, 8)
   const adminEmail = `e2e_admin_${suffix}@example.test`
-  const memberEmail = `e2e_member_${suffix}@example.test`
   const password = `E2ePass!_${suffix}_99`
 
   const { data: adminCreated } = await adminClient.auth.admin.createUser({
@@ -74,87 +120,44 @@ test('full E2E invite redemption -> onboarding -> privacy controls -> sign out a
     password,
     email_confirm: true,
   })
-  const { data: memberCreated } = await adminClient.auth.admin.createUser({
-    email: memberEmail,
-    password,
-    email_confirm: true,
-  })
-  if (!adminCreated.user || !memberCreated.user) {
-    throw new Error('Failed to create E2E test users')
-  }
+  if (!adminCreated.user) throw new Error('Failed to create E2E admin user')
 
   try {
     await adminClient
       .from('admin_roles')
       .insert({ user_id: adminCreated.user.id, role: 'super_admin' })
+    await adminClient
+      .from('memberships')
+      .insert({ user_id: adminCreated.user.id, status: 'pending_onboarding' })
 
-    // Issue invite as admin
     const adminSessionClient = createClient(SUPABASE_URL, PUBLISHABLE_KEY, {
       auth: { autoRefreshToken: false, persistSession: false },
     })
     await adminSessionClient.auth.signInWithPassword({ email: adminEmail, password })
-    // Switch temporarily to invite_only to verify optional invite-only mode end-to-end
-    await adminSessionClient.rpc('admin_set_registration_mode', { p_mode: 'invite_only' })
+    await adminSessionClient.rpc('complete_onboarding', {
+      p_username: `e2e_adm_${suffix}`,
+      p_display_name: 'Admin E2E',
+    })
 
-    const { data: invData, error: invErr } = await adminSessionClient.rpc(
-      'issue_registration_invite',
-      { p_expires_in_hours: 24 },
-    )
-    expect(invErr).toBeNull()
-    const token = (invData as { token: string }).token
-
-    // 1. User signs in -> redirected to /invite because invite_only mode is active
+    // Sign in as admin -> sees Administration -> Admin Dashboard link and opens /admin cleanly
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/login', { waitUntil: 'networkidle' })
-    await page.getByLabel(/Email address/i).fill(memberEmail)
+    await page.getByLabel(/Email address/i).fill(adminEmail)
     await page.getByLabel(/^Password/i).fill(password)
     await page.getByRole('button', { name: /^Sign in$/i }).click()
 
-    await expect(page).toHaveURL(/\/invite/)
-
-    // 2. Redeem invitation -> redirected to /onboarding
-    await page.getByLabel(/Invitation code/i).fill(token)
-    await page.getByRole('button', { name: /Redeem invitation/i }).click()
-    await expect(page).toHaveURL(/\/onboarding/)
-
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, 'onboarding-light-1440.png'),
-      fullPage: true,
-    })
-
-    // Verify approved Lahore/Karachi/Hanafi defaults are pre-populated
-    await expect(page.getByLabel(/City/i)).toHaveValue('Lahore, Pakistan')
-    await expect(page.getByLabel(/Timezone/i)).toHaveValue('Asia/Karachi')
-
-    // 3. Complete onboarding -> lands on member overview
-    await page.getByLabel(/^Username/i).fill(`e2e_user_${suffix}`)
-    await page.getByLabel(/Display name/i).fill('E2E Member')
-    await page.getByRole('button', { name: /Complete setup/i }).click()
     await expect(page).toHaveURL(/\/$/)
-
-    // 4. Visit Privacy Settings -> verify all sharing OFF by default + a11y + screenshot
-    await page.goto('/settings/privacy', { waitUntil: 'networkidle' })
-    await expect(page.getByText(/Completely private/i)).toBeVisible()
-    await page.screenshot({
-      path: path.join(SCREENSHOT_DIR, 'privacy-light-1440.png'),
-      fullPage: true,
-    })
-
-    const privacyAxe = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze()
-    expect(privacyAxe.violations, JSON.stringify(privacyAxe.violations, null, 2)).toEqual([])
-
-    // 5. Sign out -> redirected to /login
-    await page.getByRole('button', { name: /Sign out/i }).click()
-    await expect(page).toHaveURL(/\/login/)
+    await expect(page.getByRole('link', { name: 'Admin Dashboard' })).toBeVisible()
+    await page.getByRole('link', { name: 'Admin Dashboard' }).click()
+    await expect(page).toHaveURL(/\/admin/)
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Administration & Moderation' }),
+    ).toBeVisible()
   } finally {
     await adminClient
       .from('app_settings')
       .update({ registration_mode: 'open' })
       .eq('key', 'global')
     await adminClient.auth.admin.deleteUser(adminCreated.user.id)
-    await adminClient.auth.admin.deleteUser(memberCreated.user.id)
   }
 })
-

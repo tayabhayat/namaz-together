@@ -501,11 +501,17 @@ describe('Phase 2 Multi-Account & Direct-API Security Matrix (Local Supabase)', 
     expect(selfAdminErr).not.toBeNull()
   })
 
-  it('20. Real email signup requires confirmation link (never fakes verification) and activates from signup metadata', async () => {
-    const email = `real_signup_${runSuffix}@example.test`
-    const password = `RealSign!_${runSuffix}_44`
+  it('20. Confirmation-free signup signs in immediately, activates membership/defaults, rejects duplicate email, supports password change & account deletion', async () => {
+    const email = `instant_signup_${runSuffix}@example.test`
+    const password = `InstantSign!_${runSuffix}_44`
+    const nextPassword = `UpdatedSign!_${runSuffix}_88`
 
-    const { data: signUpData, error: signUpErr } = await anonClient.auth.signUp({
+    const signupClient = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+
+    // 1. Standard Supabase email/password signup returns live session immediately (no email confirmation/OTP)
+    const { data: signUpData, error: signUpErr } = await signupClient.auth.signUp({
       email,
       password,
       options: {
@@ -523,27 +529,16 @@ describe('Phase 2 Multi-Account & Direct-API Security Matrix (Local Supabase)', 
     })
     expect(signUpErr).toBeNull()
     expect(signUpData.user).not.toBeNull()
-    // Supabase enable_confirmations=true MUST NOT issue an unverified session or fake email_confirmed_at
-    expect(signUpData.session).toBeNull()
+    expect(signUpData.session).not.toBeNull()
     if (signUpData.user) createdUserIds.push(signUpData.user.id)
 
-    // Simulate clicking the confirmation link (confirming email ownership)
-    await adminClient.auth.admin.updateUserById(signUpData.user!.id, { email_confirm: true })
-
-    const newClient = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    })
-    const { error: loginErr } = await newClient.auth.signInWithPassword({ email, password })
-    expect(loginErr).toBeNull()
-
-    // Zero-arg register_and_activate_account reads raw_user_meta_data cleanly without any extra onboarding screen
-    const { data: activated, error: actErr } = await newClient.rpc('register_and_activate_account')
+    // 2. Single-step activation creates membership, auto-username, Lahore defaults, all-OFF privacy, and records rate-limit event
+    const { data: activated, error: actErr } = await signupClient.rpc('register_and_activate_account')
     expect(actErr).toBeNull()
     expect((activated as { status: string; username: string }).status).toBe('active')
     expect((activated as { username: string }).username).toMatch(/^zainab_tariq/)
 
-    // Verify city/timezone defaults saved cleanly
-    const { data: settings } = await newClient
+    const { data: settings } = await signupClient
       .from('user_settings')
       .select('city, timezone, calculation_method, madhab')
       .eq('user_id', signUpData.user!.id)
@@ -554,6 +549,48 @@ describe('Phase 2 Multi-Account & Direct-API Security Matrix (Local Supabase)', 
       calculation_method: 'Karachi',
       madhab: 'Hanafi',
     })
+
+    // Verify signup abuse event was recorded server-side
+    const { data: rlEvents } = await adminClient
+      .from('rate_limit_events')
+      .select('action')
+      .eq('user_id', signUpData.user!.id)
+      .eq('action', 'open_signup_activated')
+    expect(rlEvents ?? []).toHaveLength(1)
+
+    // 3. Duplicate email registration is cleanly rejected and does not overwrite existing user
+    const dupClient = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+    const { error: dupErr } = await dupClient.auth.signUp({
+      email,
+      password: 'OtherPassword!999',
+    })
+    expect(dupErr).not.toBeNull()
+
+    // 4. Authenticated password change & subsequent login work cleanly
+    const { error: pwdErr } = await signupClient.auth.updateUser({ password: nextPassword })
+    expect(pwdErr).toBeNull()
+
+    const reloginClient = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+    const { error: reloginErr } = await reloginClient.auth.signInWithPassword({
+      email,
+      password: nextPassword,
+    })
+    expect(reloginErr).toBeNull()
+
+    // 5. Account deletion revokes active access immediately
+    const { error: delErr } = await reloginClient.rpc('request_account_deletion', {
+      p_delete_owned_circles: true,
+    })
+    expect(delErr).toBeNull()
+
+    const { error: postDelErr } = await reloginClient.rpc('list_community_directory', {
+      p_local_date: '2026-12-11',
+    })
+    expect(postDelErr?.message).toContain('forbidden')
   })
 })
 

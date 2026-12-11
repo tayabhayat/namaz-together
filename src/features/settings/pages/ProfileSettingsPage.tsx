@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download, Trash2, Upload, User } from 'lucide-react'
+import { Download, Eye, EyeOff, KeyRound, Trash2, Upload, User } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -29,6 +29,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ui/states'
 import { Switch } from '@/components/ui/switch'
 import {
+  changeMyPassword,
   fetchMyProfile,
   fetchMySettings,
   getSignedAvatarUrl,
@@ -41,6 +42,7 @@ import {
 import { useAuth } from '@/features/auth/auth-context'
 import {
   CALCULATION_METHODS,
+  changePasswordSchema,
   displayNameSchema,
   MADHABS,
   usernameSchema,
@@ -87,6 +89,11 @@ export function ProfileSettingsPage() {
 
   const [profileSaving, setProfileSaving] = useState(false)
   const [settingsSaving, setSettingsSaving] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmNewPassword, setConfirmNewPassword] = useState('')
+  const [showPasswords, setShowPasswords] = useState(false)
+  const [passwordSaving, setPasswordSaving] = useState(false)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [deleteConfirm, setDeleteConfirm] = useState('')
@@ -155,6 +162,31 @@ export function ProfileSettingsPage() {
       toast.error(toSafeErrorMessage(err))
     } finally {
       setSettingsSaving(false)
+    }
+  }
+
+  async function handleChangePassword(e: FormEvent) {
+    e.preventDefault()
+    const parsed = changePasswordSchema.safeParse({
+      currentPassword,
+      newPassword,
+      confirmNewPassword,
+    })
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message ?? 'Please check your password entries.')
+      return
+    }
+    setPasswordSaving(true)
+    try {
+      await changeMyPassword(parsed.data.currentPassword, parsed.data.newPassword)
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmNewPassword('')
+      toast.success('Password updated successfully')
+    } catch (err) {
+      toast.error(toSafeErrorMessage(err, 'Unable to change password.'))
+    } finally {
+      setPasswordSaving(false)
     }
   }
 
@@ -465,6 +497,81 @@ export function ProfileSettingsPage() {
                 <CardFooter className="justify-end">
                   <Button type="submit" size="sm" isLoading={settingsSaving}>
                     Save defaults
+                  </Button>
+                </CardFooter>
+              </form>
+            </Card>
+
+            {/* Account Password (reauthenticated change; automated email reset disabled in initial release) */}
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <CardTitle>Change Password</CardTitle>
+                    <CardDescription>
+                      Re-enter your current password to set a new one. Automated email password
+                      recovery is not enabled in the initial release.
+                    </CardDescription>
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={showPasswords}
+                    onClick={() => setShowPasswords((prev) => !prev)}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] border border-border bg-surface-subtle px-3 text-xs font-medium text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
+                  >
+                    {showPasswords ? (
+                      <>
+                        <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                        Hide passwords
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        Show passwords
+                      </>
+                    )}
+                  </button>
+                </div>
+              </CardHeader>
+              <form onSubmit={handleChangePassword} noValidate>
+                <CardContent className="grid gap-4 sm:grid-cols-3">
+                  <FormField id="settings-current-password" label="Current password" required>
+                    <Input
+                      id="settings-current-password"
+                      type={showPasswords ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                    />
+                  </FormField>
+                  <FormField
+                    id="settings-new-password"
+                    label="New password"
+                    hint="At least 8 characters."
+                    required
+                  >
+                    <Input
+                      id="settings-new-password"
+                      type={showPasswords ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                    />
+                  </FormField>
+                  <FormField id="settings-confirm-password" label="Confirm new password" required>
+                    <Input
+                      id="settings-confirm-password"
+                      type={showPasswords ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                    />
+                  </FormField>
+                </CardContent>
+                <CardFooter className="justify-end">
+                  <Button type="submit" size="sm" isLoading={passwordSaving}>
+                    <KeyRound className="h-4 w-4" aria-hidden="true" />
+                    Update password
                   </Button>
                 </CardFooter>
               </form>

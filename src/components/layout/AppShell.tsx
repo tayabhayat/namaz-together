@@ -12,7 +12,6 @@ import {
   Layers,
   Lock,
   LogOut,
-  MailCheck,
   Menu,
   Monitor,
   Moon,
@@ -25,13 +24,10 @@ import {
 } from 'lucide-react'
 import { useContext, useState, type ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
-import { toast } from 'sonner'
 import { useTheme, type ThemePreference } from '@/app/theme-context'
-import { resendVerificationEmail } from '@/features/auth/api'
 import { useAuth } from '@/features/auth/auth-context'
 import { listMyNotifications } from '@/features/notifications/api'
 import { cn } from '@/lib/cn'
-import { toSafeErrorMessage } from '@/lib/errors'
 import { isSupabaseConfigured } from '@/lib/supabase'
 
 interface NavItem {
@@ -39,7 +35,6 @@ interface NavItem {
   label: string
   icon: typeof Home
   exact?: boolean
-  badgeCount?: number
 }
 
 interface NavGroup {
@@ -257,34 +252,12 @@ export function AppShell({
   children: ReactNode
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [verificationDismissed, setVerificationDismissed] = useState(false)
-  const [resendingVerification, setResendingVerification] = useState(false)
-  const { session, user, accountState } = useAuth()
+  const { session, accountState } = useAuth()
   const queryClient = useContext(QueryClientContext)
   const isAdmin = Boolean(accountState?.is_admin)
-  const showVerificationReminder = Boolean(
-    isSupabaseConfigured &&
-      session &&
-      accountState &&
-      !accountState.email_confirmed &&
-      !verificationDismissed,
-  )
   const showNotificationBadge = Boolean(
     queryClient && isSupabaseConfigured && session && accountState?.membership_status === 'active',
   )
-
-  async function handleResendVerification() {
-    if (!user?.email) return
-    setResendingVerification(true)
-    try {
-      await resendVerificationEmail(user.email)
-      toast.success('Verification link sent to your email')
-    } catch (err) {
-      toast.error(toSafeErrorMessage(err))
-    } finally {
-      setResendingVerification(false)
-    }
-  }
 
   return (
     <div className="min-h-dvh bg-bg text-text">
@@ -369,38 +342,6 @@ export function AppShell({
             tabIndex={-1}
             className="mx-auto w-full max-w-[1440px] flex-1 scroll-mt-16 px-4 py-6 focus:outline-none lg:px-6"
           >
-            {showVerificationReminder ? (
-              <div
-                role="status"
-                className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-border bg-surface px-4 py-3 text-xs shadow-[var(--shadow-sm)]"
-              >
-                <div className="flex min-w-0 items-center gap-2.5 text-text">
-                  <MailCheck className="h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
-                  <span>
-                    Confirm your email (<strong className="font-medium">{user?.email}</strong>) to
-                    enable community directory, sharing, circles, and account export.
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={resendingVerification}
-                    onClick={() => void handleResendVerification()}
-                    className="rounded-[var(--radius-control)] border border-border bg-surface-subtle px-2.5 py-1.5 text-xs font-medium text-text hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer disabled:opacity-50"
-                  >
-                    {resendingVerification ? 'Sending…' : 'Resend link'}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Dismiss email verification reminder"
-                    onClick={() => setVerificationDismissed(true)}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] text-text-muted hover:bg-surface-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            ) : null}
             {children}
           </main>
         </div>

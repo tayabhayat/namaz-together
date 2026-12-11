@@ -69,12 +69,6 @@ export function InvitePage() {
       return
     }
 
-    if (accountState && !accountState.email_confirmed) {
-      storePendingInvite(parsed.data)
-      navigate('/verify-email')
-      return
-    }
-
     setIsSubmitting(true)
     try {
       await redeemRegistrationInvite(parsed.data)

@@ -2,6 +2,12 @@
 
 All notable milestone changes in **Namaz Together** are documented here.
 
+## [0.1.0-rc.3] — 2026-12-11 (Confirmation-Free Simple Auth & Pure 3-Platform Deployment)
+
+- **Migration `010` (`20261211000010_010_confirmation_free_auth.sql`) & `supabase/config.toml`:** Configured Supabase Auth with `enable_confirmations = false` (no SMTP/Brevo/email confirmation required), dropped email-confirmation triggers and blockers across community/sharing/circle/export/deletion RPCs while keeping `auth.uid()` UUID authorization, `memberships`, RLS, suspension, admin isolation, and privacy-off-by-default intact; added built-in rolling hourly open-signup rate limiting (`rate_limit_events`).
+- **Auth & Settings UI:** Simplified `/register` to Full name, Email, Password (show/hide), and Terms/Privacy acceptance (auto-applying Lahore/Asia/Karachi/Karachi/Hanafi defaults, auto-generating unique username, and immediately signing in straight to `/`); simplified `/login` (removed nonfunctional Forgot Password link and open-mode invite links); removed verification reminder banner and email-confirmation guards; added reauthenticated **Change Password** form in **Profile & Settings**; updated `/privacy` and `/terms`.
+- **Deployment Docs:** Simplified `README.md`, `.env.example`, `DEPLOYMENT.md`, `PRODUCTION_SETUP.md`, `OWNER_ACTIONS.md`, `KNOWN_LIMITATIONS.md`, and `DECISIONS.md` to a pure 3-platform stack (**GitHub + Supabase + Vercel**).
+
 ## [0.1.0-rc.2] — 2026-12-10 (Open Registration Default, Combined Signup & Admin Navigation)
 
 - **Migration `009` (`20261210000009_009_open_registration_and_verification_gates.sql`):** Switched default `app_settings.registration_mode` to `'open'` (retaining `'invite_only'` as an admin toggle), added `profiles.terms_accepted_at`, `private.generate_unique_username`, atomic single-step `register_and_activate_account` RPC (auto-generating unique usernames & activating membership from signup metadata without extra onboarding screens), and server-side `email_not_verified` gates across community, sharing, circle, challenge, report, export, and deletion boundaries.

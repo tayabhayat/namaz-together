@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   APPROVED_DEFAULTS,
+  changePasswordSchema,
   onboardingSchema,
   registerSchema,
   usernameSchema,
@@ -47,17 +48,11 @@ describe('Phase 2 Auth & Redirect Utilities', () => {
     }
   })
 
-  it('validates simplified open registration form and requires terms acceptance', () => {
+  it('validates minimal 4-field open registration form and authenticated password change schema', () => {
     const missingTerms = registerSchema.safeParse({
       fullName: 'Ayesha Siddiqui',
       email: 'member@example.com',
       password: 'Password123!',
-      city: APPROVED_DEFAULTS.city,
-      cityLat: APPROVED_DEFAULTS.cityLat,
-      cityLng: APPROVED_DEFAULTS.cityLng,
-      timezone: APPROVED_DEFAULTS.timezone,
-      calculationMethod: APPROVED_DEFAULTS.calculationMethod,
-      madhab: APPROVED_DEFAULTS.madhab,
       acceptTerms: false,
     })
     expect(missingTerms.success).toBe(false)
@@ -66,15 +61,23 @@ describe('Phase 2 Auth & Redirect Utilities', () => {
       fullName: 'Ayesha Siddiqui',
       email: 'member@example.com',
       password: 'Password123!',
-      city: APPROVED_DEFAULTS.city,
-      cityLat: APPROVED_DEFAULTS.cityLat,
-      cityLng: APPROVED_DEFAULTS.cityLng,
-      timezone: APPROVED_DEFAULTS.timezone,
-      calculationMethod: APPROVED_DEFAULTS.calculationMethod,
-      madhab: APPROVED_DEFAULTS.madhab,
       acceptTerms: true,
     })
     expect(valid.success).toBe(true)
+
+    const samePassword = changePasswordSchema.safeParse({
+      currentPassword: 'Password123!',
+      newPassword: 'Password123!',
+      confirmNewPassword: 'Password123!',
+    })
+    expect(samePassword.success).toBe(false)
+
+    const validChange = changePasswordSchema.safeParse({
+      currentPassword: 'Password123!',
+      newPassword: 'NewPassword456!',
+      confirmNewPassword: 'NewPassword456!',
+    })
+    expect(validChange.success).toBe(true)
   })
 
   it('maps Postgres/RPC error codes to safe non-leaky UI messages', () => {

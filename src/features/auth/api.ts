@@ -118,6 +118,28 @@ export async function updatePassword(newPassword: string) {
   if (error) throw error
 }
 
+/**
+ * Authenticated password change with current-password reauthentication.
+ */
+export async function changeMyPassword(currentPassword: string, newPassword: string) {
+  const supabase = getSupabaseClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user?.email) throw new Error('not_authenticated')
+
+  const { error: reauthError } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
+  })
+  if (reauthError) {
+    throw new Error('Current password is incorrect.')
+  }
+
+  const { error: updateError } = await supabase.auth.updateUser({ password: newPassword })
+  if (updateError) throw updateError
+}
+
 export async function redeemRegistrationInvite(token: string) {
   const supabase = getSupabaseClient()
   const { data, error } = await supabase.rpc('redeem_registration_invite', { p_token: token })
