@@ -34,3 +34,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 
+# Vercel CLI local project link
+.vercel/
+

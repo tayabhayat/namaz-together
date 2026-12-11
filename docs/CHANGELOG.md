@@ -2,6 +2,13 @@
 
 All notable milestone changes in **Namaz Together** are documented here.
 
+## [1.0.0] — 2026-12-12 (Production Release — GitHub + Supabase Free + Vercel Hobby)
+
+- **GitHub:** Created private repository `https://github.com/tayabhayat/namaz-together`, pushed `main`, and verified GitHub Actions CI (`ci.yml`) passed.
+- **Supabase Cloud (`pidmgbtpexijdwrqxiuv`, Free, Mumbai `ap-south-1`):** Applied forward-only Migrations `001–010`, verified RLS on all 22 public tables and private `avatars` bucket, deployed `delete-account` Edge Function (`ACTIVE`, `verify_jwt: true`), configured confirmation-free Auth (`enable_confirmations = false`, Google OAuth OFF, `site_url = https://namaz-together.vercel.app`), and granted `super_admin` to confirmed production owner account (`@tayyab_hayyat`).
+- **Vercel Hobby (`namaz-together`):** Deployed live production SPA at **https://namaz-together.vercel.app** with HTTPS, strict CSP/HSTS/security headers, SPA rewrites, and public `VITE_SUPABASE_*` variables only.
+- **Legal & Docs:** Replaced `[OWNER_CONTACT_EMAIL_PLACEHOLDER]` with `tayabhayat36@gmail.com` in `/privacy` and `/terms`, added `.vercel/` to `.gitignore`, verified 22/22 live production smoke tests (including live `delete-account` Edge Function), unlinked local Supabase CLI to keep local dev isolated, and updated all release documentation.
+
 ## [0.1.0-rc.4] — 2026-12-11 (Final Anti-AI-Slop Design & Content Polish)
 
 - **Installed Writing Skills:** Audited and installed `anti-ai-slop-writing` (`SKILL.md`, `references/banned-words.md`, `NOTICE.md`) and `no-ai-slop` (`SKILL.md`, `eval.md`, `agents/openai.yaml`, `LICENSE`) into `.agents/skills/` and updated `docs/SKILLS_REGISTRY.md` (13 total skills).

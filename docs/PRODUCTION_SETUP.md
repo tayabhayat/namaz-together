@@ -1,83 +1,70 @@
-# Production Setup Guide (GitHub + Supabase + Vercel)
+# Production Setup Record (GitHub + Supabase + Vercel)
 
-Namaz Together requires **only three free-tier platforms** for initial launch: **GitHub**, **Supabase**, and **Vercel**. No custom SMTP, Brevo, Google Cloud, OAuth, SMS, or external email service is required.
-
----
-
-## Step 1 — GitHub (Source Repository)
-
-1. Create a GitHub repository (private or public).
-2. Push your verified local `main` branch:
-   ```bash
-   git remote add origin <your-github-repo-url>
-   git push -u origin main
-   ```
-3. *(Optional)* Confirm `.github/workflows/ci.yml` passes in the Actions tab.
+Namaz Together is deployed on **three free-tier platforms only** (**GitHub**, **Supabase Free**, and **Vercel Hobby**). No custom SMTP, Brevo, Google Cloud, OAuth, SMS, or paid services are used.
 
 ---
 
-## Step 2 — Supabase (Auth, Database, Storage & Edge Function)
+## 1. GitHub (Private Source Repository)
 
-1. Open https://supabase.com/dashboard -> **New project**.
-2. Choose **Mumbai (`ap-south-1`)** if available on the Free tier (lowest latency for Pakistan). Store your generated database password safely offline.
-3. **Configure Confirmation-Free Email/Password Auth:**
-   - Go to **Authentication -> Providers -> Email**.
-   - Ensure **Enable Email provider** is **ON**.
-   - Set **Confirm email** to **OFF** *(equivalent to `enable_confirmations = false` in local `supabase/config.toml`; allows immediate automatic sign-in on registration without external SMTP/Brevo)*.
-   - Keep **Google** and other OAuth providers **OFF** while email confirmation is disabled (see Optional Future Integrations below).
-4. **Configure Site URL:**
-   - Go to **Authentication -> URL Configuration**.
-   - Set **Site URL** to `https://<your-vercel-domain>`.
-5. **Apply Reviewed Forward-Only Migrations (`001`–`010`) — NEVER run `db reset` on production:**
-   ```bash
-   npx supabase login
-   npx supabase link --project-ref <your-project-ref>
-   npx supabase db push
-   ```
-6. **Deploy the Account Deletion Edge Function:**
-   ```bash
-   npx supabase functions deploy delete-account
-   ```
-   *(Supabase injects `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` server-side automatically.)*
-7. **Unlink local CLI immediately afterward** so local commands never accidentally touch production:
-   ```bash
-   rm -rf supabase/.temp
-   ```
+- **Repository:** `https://github.com/tayabhayat/namaz-together` (Private)
+- **Default Branch:** `main`
+- **CI Workflow:** `.github/workflows/ci.yml` (`npm ci`, `typecheck`, `lint`, `test`, `build`, `npm audit --audit-level=high`)
 
 ---
 
-## Step 3 — Vercel (Frontend Hosting)
+## 2. Supabase Cloud (Auth, PostgreSQL, Storage & Edge Functions)
 
-1. Open https://vercel.com -> **Add New Project** -> Import your GitHub repository.
-2. Confirm build settings:
-   - **Framework Preset:** `Vite`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-3. Add **only two public environment variables**:
-   - `VITE_SUPABASE_URL` = `https://<your-project-ref>.supabase.co`
-   - `VITE_SUPABASE_PUBLISHABLE_KEY` = `<your Supabase anon/publishable key>`
-   - **NEVER** add `SUPABASE_SERVICE_ROLE_KEY` to Vercel or any `VITE_` variable.
-4. `vercel.json` automatically configures SPA rewrites (`/(.*) -> /index.html`) and strict security headers (CSP, HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `COOP`).
-5. Deploy a **Preview** build first (`P40`), run smoke tests (register a test account -> immediate dashboard, login/logout, prayer log, change password, dark mode, nested route refresh), then promote to **Production** (`P41`).
+- **Organization:** `Namaz Together` (`xklnoxkhooznewgbrggy`, Free plan)
+- **Project:** `namaz-together`
+- **Project Reference:** `pidmgbtpexijdwrqxiuv`
+- **Region:** Mumbai (`ap-south-1`)
+- **API URL:** `https://pidmgbtpexijdwrqxiuv.supabase.co`
+- **Applied Migrations (10/10, forward-only):**
+  - `20261208000001_001_accounts_membership_privacy.sql`
+  - `20261209000002_002_prayer_logs.sql`
+  - `20261209000003_003_prayer_rls_and_rpcs.sql`
+  - `20261210000004_004_social_blocks_community_rpcs.sql`
+  - `20261210000005_005_circles_and_invites.sql`
+  - `20261210000006_006_reactions_and_challenges.sql`
+  - `20261210000007_007_qaza_notifications_server_timing.sql`
+  - `20261210000008_008_reports_announcements_admin_audit_export.sql`
+  - `20261210000009_009_open_registration_and_verification_gates.sql`
+  - `20261211000010_010_confirmation_free_auth.sql`
+- **Deployed Edge Function:** `delete-account` (`ACTIVE`, `verify_jwt: true`)
+- **Storage:** Private bucket `avatars` (`public = false`, 2 MiB limit, `image/jpeg`, `image/png`, `image/webp`)
+- **Hosted Auth Configuration:**
+  - `auth.email.enabled = true`
+  - `auth.email.enable_confirmations = false` (immediate sign-in without SMTP/OTP)
+  - `auth.external.google.enabled = false`
+  - `auth.site_url = "https://namaz-together.vercel.app"`
+  - `auth.additional_redirect_urls = ["https://namaz-together.vercel.app/auth/callback"]`
+- **Registration Mode:** `open` (`public.app_settings`), privacy sharing disabled by default.
+- **Local Isolation:** Local CLI unlinked (`npx supabase unlink`) after deployment so local commands default strictly to `127.0.0.1:54321`.
 
 ---
 
-## Step 4 — One-Time Owner Super-Admin Bootstrap
+## 3. Vercel (Frontend Hosting)
 
-1. Register your own account via `https://<your-vercel-domain>/register` (lands immediately on `/`).
-2. Copy your account UUID from **Supabase Dashboard -> Authentication -> Users**.
-3. Open **Supabase Dashboard -> SQL Editor** and run (replacing `<OWNER_USER_UUID>`):
-   ```sql
-   insert into public.admin_roles (user_id, role)
-   values ('<OWNER_USER_UUID>', 'super_admin')
-   on conflict (user_id) do update set role = 'super_admin';
-   ```
-4. Reload the app — the **Administration -> Admin Dashboard** section appears in your sidebar (`/admin`).
+- **Project:** `namaz-together` (team `idiot2`, Hobby plan)
+- **Production URL:** `https://namaz-together.vercel.app`
+- **Build Settings:** Framework `Vite`, Build Command `npm run build`, Output Directory `dist`
+- **Public Environment Variables (Production & Preview only):**
+  - `VITE_SUPABASE_URL`
+  - `VITE_SUPABASE_PUBLISHABLE_KEY`
+  - `VITE_ENABLE_GOOGLE_OAUTH=false`
+  - *(Zero service-role keys, secret keys, or database passwords in Vercel.)*
+- **Routing & Headers (`vercel.json`):** SPA fallback rewrite + HSTS, strict CSP (`https://*.supabase.co`), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `COOP`.
 
 ---
 
-## Optional Future Integrations (Not Required for Launch)
+## 4. Production Owner Super-Admin Bootstrap (Completed)
 
-Only consider these later if the community expands beyond trusted friends and family:
-- **Custom SMTP & Email-Based Password Recovery / Verification:** Connect a transactional email provider in Supabase Auth SMTP Settings, re-enable **Confirm email**, and expose password-recovery routes only after testing end-to-end delivery.
-- **Google OAuth:** Do **NOT** enable Google OAuth or any identity-linking provider while **Confirm email** is OFF without first re-enabling email verification and auditing Supabase automatic identity-linking behavior to prevent pre-account takeover.
+- Confirmed production owner account (`@tayyab_hayyat`, UUID `e449d6df-3af4-4ff8-8f10-e1fccacfcde2`) registered privately via `/register` and granted `super_admin` in `public.admin_roles` via trusted SQL bootstrap.
+- Verified `get_my_account_state()` (`is_admin: true`, `membership_status: active`), `admin_get_aggregate_metrics()` (aggregate-only access), and ordinary non-admin denial (`ERROR 42501: forbidden`).
+
+---
+
+## Optional Future Integrations (Not Required)
+
+- **Custom SMTP & Email-Based Password Recovery / Verification:** Connect a transactional email provider in Supabase Auth SMTP Settings, re-enable **Confirm email**, and expose password-recovery routes only after verifying delivery.
+- **Google OAuth:** Do **not** enable Google OAuth or any identity-linking provider while **Confirm email** is OFF without first re-enabling email verification and auditing automatic account linking.

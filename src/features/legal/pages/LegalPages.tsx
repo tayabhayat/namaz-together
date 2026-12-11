@@ -64,7 +64,7 @@ export function PrivacyPolicyPage() {
             <h2 className="text-sm font-semibold text-text">5. Contact</h2>
             <p>
               For privacy questions or data requests, contact:{' '}
-              <span className="font-medium text-text">[OWNER_CONTACT_EMAIL_PLACEHOLDER]</span>.
+              <span className="font-medium text-text">tayabhayat36@gmail.com</span>.
             </p>
           </section>
 
@@ -125,7 +125,7 @@ export function TermsPage() {
             <p>
               This personal service runs on free-tier hosting on a best-effort basis. Export your
               prayer logs from Settings whenever you want a local backup. Operator contact:{' '}
-              <span className="font-medium text-text">[OWNER_CONTACT_EMAIL_PLACEHOLDER]</span>.
+              <span className="font-medium text-text">tayabhayat36@gmail.com</span>.
             </p>
           </section>
 
