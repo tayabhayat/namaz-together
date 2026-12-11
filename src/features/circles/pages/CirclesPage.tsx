@@ -6,7 +6,6 @@ import { toast } from 'sonner'
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -71,7 +70,7 @@ export function CirclesPage() {
       const { circle_id } = await acceptCircleInvite(inviteToken.trim())
       setInviteToken('')
       await qc.invalidateQueries({ queryKey: ['my-circles'] })
-      toast.success('Joined private circle (circle sharing starts OFF by default)')
+      toast.success('Joined private circle. Circle sharing starts off by default.')
       navigate(`/circles/${circle_id}`)
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
@@ -83,138 +82,151 @@ export function CirclesPage() {
   return (
     <AppShell
       title="Private Prayer Circles"
-      subtitle="Invite-only family and friends accountability circles — no rankings or automatic sharing"
+      subtitle="Invite-only circles for friends and family. No rankings, and sharing starts off."
     >
-      <div className="space-y-6">
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Create Circle */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Create a Private Circle</CardTitle>
-              <CardDescription>
-                Only invited members can view circle membership. Sharing starts disabled per circle.
-              </CardDescription>
-            </CardHeader>
-            <form onSubmit={handleCreate} noValidate>
-              <CardContent className="space-y-3">
-                <FormField id="circle-name" label="Circle name" required>
-                  <Input
-                    id="circle-name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Family Fajr Circle"
-                    maxLength={80}
-                  />
-                </FormField>
-                <FormField id="circle-desc" label="Description (optional)">
-                  <Input
-                    id="circle-desc"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Encouraging each other gently"
-                    maxLength={300}
-                  />
-                </FormField>
-              </CardContent>
-              <CardFooter className="justify-end">
-                <Button type="submit" size="sm" isLoading={creating}>
-                  <Plus className="h-4 w-4" aria-hidden="true" />
-                  Create circle
-                </Button>
-              </CardFooter>
-            </form>
-          </Card>
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+        {/* Primary: Your Circles */}
+        <section aria-labelledby="my-circles-heading" className="space-y-3 lg:col-span-7">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="my-circles-heading" className="text-sm font-semibold text-text">
+              Your Circles
+            </h2>
+            {circlesQuery.data ? (
+              <span className="tabular-nums text-xs text-text-muted">
+                {circlesQuery.data.length}{' '}
+                {circlesQuery.data.length === 1 ? 'circle' : 'circles'}
+              </span>
+            ) : null}
+          </div>
 
-          {/* Join via Invite Token */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Join with a Circle Invitation</CardTitle>
-              <CardDescription>
-                Single-use expiring invite codes grant membership without automatically enabling
-                progress sharing.
-              </CardDescription>
-            </CardHeader>
-            <form onSubmit={handleJoin} noValidate>
-              <CardContent className="space-y-3">
-                <FormField id="circle-invite-token" label="Circle invitation code" required>
-                  <Input
-                    id="circle-invite-token"
-                    value={inviteToken}
-                    onChange={(e) => setInviteToken(e.target.value)}
-                    placeholder="Paste circle invite code"
-                    autoComplete="off"
-                    spellCheck={false}
-                  />
-                </FormField>
-              </CardContent>
-              <CardFooter className="justify-end">
-                <Button type="submit" variant="outline" size="sm" isLoading={joining}>
-                  <KeyRound className="h-4 w-4" aria-hidden="true" />
-                  Join circle
-                </Button>
-              </CardFooter>
-            </form>
-          </Card>
-        </div>
-
-        {/* My Circles List */}
-        <section aria-labelledby="my-circles-heading" className="space-y-3">
-          <h2 id="my-circles-heading" className="text-base font-semibold text-text">
-            Your Circles
-          </h2>
           {circlesQuery.isLoading ? (
-            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-36 w-full" />
           ) : circlesQuery.isError ? (
             <ErrorState
-              description="Could not load your prayer circles."
+              description="Couldn't load your prayer circles."
               onRetry={() => void circlesQuery.refetch()}
             />
           ) : (circlesQuery.data?.length ?? 0) === 0 ? (
             <EmptyState
               title="No prayer circles yet"
-              description="Create a private circle for family or friends, or join one using an invite code."
+              description="Create a private circle for family or friends, or paste an invite code to join one."
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface">
               {circlesQuery.data?.map((circle) => (
-                <Card key={circle.id} className="flex flex-col justify-between">
-                  <CardHeader>
-                    <div className="flex items-start justify-between gap-2">
-                      <CardTitle className="truncate">{circle.name}</CardTitle>
+                <li
+                  key={circle.id}
+                  className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to={`/circles/${circle.id}`}
+                        className="truncate text-[15px] font-semibold text-text hover:underline"
+                      >
+                        {circle.name}
+                      </Link>
                       <Badge variant={circle.my_role === 'owner' ? 'completed' : 'neutral'}>
                         {circle.my_role}
                       </Badge>
                     </div>
                     {circle.description ? (
-                      <CardDescription className="line-clamp-2">{circle.description}</CardDescription>
+                      <p className="line-clamp-2 text-xs text-text-muted">{circle.description}</p>
                     ) : null}
-                  </CardHeader>
-                  <CardContent className="text-xs text-text-muted space-y-1">
-                    <p className="flex items-center gap-1.5">
-                      <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="tabular-nums">
+                    <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-text-muted">
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
                         {circle.member_count} {circle.member_count === 1 ? 'member' : 'members'}
                       </span>
-                    </p>
-                    <p>
-                      Circle sharing:{' '}
-                      <strong className="text-text">
-                        {circle.my_share_progress ? 'Enabled' : 'Off'}
-                      </strong>
-                    </p>
-                  </CardContent>
-                  <CardFooter className="justify-end">
-                    <Button asChild size="sm" variant="outline">
-                      <Link to={`/circles/${circle.id}`}>Open circle</Link>
-                    </Button>
-                  </CardFooter>
-                </Card>
+                      <span aria-hidden="true">&middot;</span>
+                      <span>
+                        Sharing:{' '}
+                        <strong className="font-medium text-text">
+                          {circle.my_share_progress ? 'On' : 'Off'}
+                        </strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  <Button asChild size="sm" variant="outline">
+                    <Link to={`/circles/${circle.id}`}>Open circle</Link>
+                  </Button>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </section>
+
+        {/* Secondary Sidebar: Create & Join in one unified hairline-divided panel */}
+        <aside className="divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface lg:col-span-5">
+          <form onSubmit={handleCreate} noValidate className="p-5 space-y-4">
+            <div className="space-y-0.5">
+              <h2 className="text-[15px] font-semibold tracking-tight text-text">
+                Create a Circle
+              </h2>
+              <p className="text-xs text-text-muted">
+                Only invited members can see membership. Sharing starts off per circle.
+              </p>
+            </div>
+
+            <FormField id="circle-name" label="Circle name" required>
+              <Input
+                id="circle-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Family Fajr Circle"
+                maxLength={80}
+              />
+            </FormField>
+
+            <FormField id="circle-desc" label="Description (optional)">
+              <Input
+                id="circle-desc"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Quiet daily accountability"
+                maxLength={300}
+              />
+            </FormField>
+
+            <div className="flex justify-end">
+              <Button type="submit" size="sm" isLoading={creating}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Create circle
+              </Button>
+            </div>
+          </form>
+
+          <form onSubmit={handleJoin} noValidate className="p-5 space-y-4">
+            <div className="space-y-0.5">
+              <h2 className="text-[15px] font-semibold tracking-tight text-text">
+                Join with an Invite
+              </h2>
+              <p className="text-xs text-text-muted">
+                Joining never turns on progress sharing automatically.
+              </p>
+            </div>
+
+            <FormField id="circle-invite-token" label="Circle invitation code" required>
+              <Input
+                id="circle-invite-token"
+                value={inviteToken}
+                onChange={(e) => setInviteToken(e.target.value)}
+                placeholder="Paste circle invite code"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </FormField>
+
+            <div className="flex justify-end">
+              <Button type="submit" variant="outline" size="sm" isLoading={joining}>
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                Join circle
+              </Button>
+            </div>
+          </form>
+        </aside>
       </div>
     </AppShell>
   )
 }
-

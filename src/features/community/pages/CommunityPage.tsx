@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Heart, Search, UserCheck, UserPlus, Users, Volume2 } from 'lucide-react'
+import { Search, UserCheck, UserPlus, Users, Volume2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -134,10 +134,9 @@ export function CommunityPage() {
   return (
     <AppShell
       title="Community"
-      subtitle="Registered friends and family who opted into directory visibility — ordered alphabetically, never ranked"
+      subtitle="Members who opted into the directory, listed alphabetically."
     >
       <div className="space-y-6">
-        {/* Community Announcements Banner (when published by admin) */}
         {(announcementsQuery.data?.length ?? 0) > 0 ? (
           <section aria-label="Community announcements" className="space-y-2.5">
             {announcementsQuery.data?.slice(0, 2).map((ann) => (
@@ -155,12 +154,12 @@ export function CommunityPage() {
           </section>
         ) : null}
 
-        {/* Toolbar: Tabs + Quick Link to Circles & Privacy */}
+        {/* Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="tablist"
             aria-label="Community views"
-            className="inline-flex rounded-[var(--radius-card)] border border-border bg-surface p-1"
+            className="inline-flex rounded-[var(--radius-control)] border border-border bg-surface p-1"
           >
             {(
               [
@@ -176,7 +175,7 @@ export function CommunityPage() {
                 aria-selected={activeTab === key}
                 onClick={() => setActiveTab(key)}
                 className={cn(
-                  'min-h-9 rounded-[6px] px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
+                  'min-h-8 rounded-[6px] px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
                   activeTab === key
                     ? 'bg-primary text-primary-foreground'
                     : 'text-text-muted hover:bg-surface-subtle hover:text-text',
@@ -200,9 +199,9 @@ export function CommunityPage() {
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Main Directory / Following / Blocked Column */}
-          <div className="lg:col-span-8 space-y-4">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+          {/* Directory / Following / Blocked */}
+          <div className="space-y-4 lg:col-span-8">
             {activeTab === 'directory' ? (
               <div className="relative">
                 <Search
@@ -228,39 +227,37 @@ export function CommunityPage() {
                 <Skeleton className="h-32 w-full" />
               ) : blocksQuery.isError ? (
                 <ErrorState
-                  description="Could not load your blocked accounts list."
+                  description="Couldn't load your blocked accounts list."
                   onRetry={() => void blocksQuery.refetch()}
                 />
               ) : (blocksQuery.data?.length ?? 0) === 0 ? (
                 <EmptyState
                   title="No blocked accounts"
-                  description="If you block a member, neither of you can view each other's profiles, shared progress, or send reactions."
+                  description="Blocking hides both accounts from each other across profiles, shared progress, circles, and reactions."
                 />
               ) : (
-                <Card>
-                  <CardContent className="divide-y divide-border p-0">
-                    {blocksQuery.data?.map((b) => (
-                      <div
-                        key={b.username}
-                        className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
-                      >
-                        <div>
-                          <p className="text-sm font-medium text-text">{b.display_name}</p>
-                          <p className="text-xs text-text-muted">@{b.username}</p>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={busyUser === b.username}
-                          onClick={() => void handleUnblock(b.username)}
-                        >
-                          Unblock
-                        </Button>
+                <div className="divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface">
+                  {blocksQuery.data?.map((b) => (
+                    <div
+                      key={b.username}
+                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-text">{b.display_name}</p>
+                        <p className="text-xs text-text-muted">@{b.username}</p>
                       </div>
-                    ))}
-                  </CardContent>
-                </Card>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={busyUser === b.username}
+                        onClick={() => void handleUnblock(b.username)}
+                      >
+                        Unblock
+                      </Button>
+                    </div>
+                  ))}
+                </div>
               )
             ) : (activeTab === 'directory' ? directoryQuery.isLoading : followingQuery.isLoading) ? (
               <div className="space-y-3">
@@ -269,7 +266,7 @@ export function CommunityPage() {
               </div>
             ) : (activeTab === 'directory' ? directoryQuery.isError : followingQuery.isError) ? (
               <ErrorState
-                description="Unable to load community members right now."
+                description="Couldn't load community members right now."
                 onRetry={() =>
                   void (activeTab === 'directory'
                     ? directoryQuery.refetch()
@@ -280,75 +277,72 @@ export function CommunityPage() {
               <EmptyState
                 title={
                   activeTab === 'following'
-                    ? 'You are not following anyone yet'
+                    ? "You're not following anyone yet"
                     : normalizedSearch
-                      ? 'No matching members found'
-                      : 'No discoverable members yet'
+                      ? 'No matching members'
+                      : 'No members in the directory yet'
                 }
                 description={
                   activeTab === 'following'
-                    ? 'Follow consenting friends and family from the directory to view their shared progress here.'
-                    : 'Only active members who explicitly enable directory visibility appear here.'
+                    ? 'Follow friends or family from the directory to see the updates they choose to share.'
+                    : 'Only active members who turn on directory visibility appear here.'
                 }
               />
             ) : (
               <>
-                <div className="space-y-3">
+                <ul className="divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface">
                   {members.map((member) => (
-                    <Card key={member.username}>
-                      <CardContent className="space-y-3 p-4 sm:p-5">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <Link
-                            to={`/u/${encodeURIComponent(member.username)}`}
-                            className="flex min-w-0 items-center gap-3 rounded-[var(--radius-control)] focus-visible:outline-2 focus-visible:outline-focus-ring"
-                          >
-                            <MemberAvatar
-                              avatarPath={member.avatar_path}
-                              displayName={member.display_name}
-                            />
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-semibold text-text hover:underline">
-                                {member.display_name}
-                              </p>
-                              <p className="truncate text-xs text-text-muted">@{member.username}</p>
-                            </div>
-                          </Link>
-
-                          <div className="flex items-center gap-2">
-                            <Button asChild variant="ghost" size="sm">
-                              <Link to={`/u/${encodeURIComponent(member.username)}`}>
-                                View profile
-                              </Link>
-                            </Button>
-                            <Button
-                              type="button"
-                              variant={member.is_following ? 'secondary' : 'outline'}
-                              size="sm"
-                              disabled={busyUser === member.username}
-                              onClick={() => void handleToggleFollow(member)}
-                            >
-                              {member.is_following ? (
-                                <>
-                                  <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Following
-                                </>
-                              ) : (
-                                <>
-                                  <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                                  Follow
-                                </>
-                              )}
-                            </Button>
+                    <li key={member.username} className="space-y-3 p-4 sm:p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Link
+                          to={`/u/${encodeURIComponent(member.username)}`}
+                          className="flex min-w-0 items-center gap-3 rounded-[var(--radius-control)] focus-visible:outline-2 focus-visible:outline-focus-ring"
+                        >
+                          <MemberAvatar
+                            avatarPath={member.avatar_path}
+                            displayName={member.display_name}
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-text hover:underline">
+                              {member.display_name}
+                            </p>
+                            <p className="truncate text-xs text-text-muted">@{member.username}</p>
                           </div>
+                        </Link>
+
+                        <div className="flex items-center gap-2">
+                          <Button asChild variant="ghost" size="sm">
+                            <Link to={`/u/${encodeURIComponent(member.username)}`}>
+                              View profile
+                            </Link>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant={member.is_following ? 'secondary' : 'outline'}
+                            size="sm"
+                            disabled={busyUser === member.username}
+                            onClick={() => void handleToggleFollow(member)}
+                          >
+                            {member.is_following ? (
+                              <>
+                                <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                Following
+                              </>
+                            ) : (
+                              <>
+                                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                                Follow
+                              </>
+                            )}
+                          </Button>
                         </div>
+                      </div>
 
-                        <SharedProgressView progress={member.shared_progress} compact />
-                      </CardContent>
-                    </Card>
+                      <SharedProgressView progress={member.shared_progress} compact />
+                    </li>
                   ))}
-                </div>
+                </ul>
 
-                {/* Bounded keyset pagination */}
                 {activeTab === 'directory' && (cursorHistory.length > 1 || hasMore) ? (
                   <div className="flex items-center justify-between pt-2">
                     <Button
@@ -378,25 +372,22 @@ export function CommunityPage() {
             )}
           </div>
 
-          {/* Right Sidebar: Recent Encouragement Received */}
-          <aside className="lg:col-span-4 space-y-4" aria-label="Recent encouragement">
+          {/* Right Sidebar: Recent Encouragement */}
+          <aside className="lg:col-span-4" aria-label="Recent encouragement">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>Encouragement Received</CardTitle>
-                  <Heart className="h-4 w-4 text-primary-text" aria-hidden="true" />
-                </div>
-                <CardDescription>
-                  Supportive dua and encouragement from registered members.
+                <CardTitle>Encouragement Received</CardTitle>
+                <CardDescription className="text-xs">
+                  Duas and notes from friends and family.
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {receivedReactionsQuery.isLoading ? (
                   <Skeleton className="h-20 w-full" />
                 ) : (receivedReactionsQuery.data?.length ?? 0) === 0 ? (
-                  <p className="text-xs text-text-muted">
-                    No encouragement received yet. Opt into sharing in Privacy settings if you would
-                    like family or friends to send supportive duas.
+                  <p className="text-xs leading-relaxed text-text-muted">
+                    None yet. Turn on progress sharing in Privacy settings if you want family or
+                    friends to send duas.
                   </p>
                 ) : (
                   <ul className="divide-y divide-border text-sm">
@@ -421,4 +412,3 @@ export function CommunityPage() {
     </AppShell>
   )
 }
-

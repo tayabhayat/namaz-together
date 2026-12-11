@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, CheckCheck, Info } from 'lucide-react'
+import { Bell, CheckCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { AppShell } from '@/components/layout/AppShell'
@@ -64,7 +64,7 @@ export function NotificationsPage() {
       toast.success('Browser notification permission granted')
     } else {
       setPrefs((prev) => ({ ...prev, browser_enabled: false }))
-      toast.info('Browser notifications remain disabled. In-site reminders still work.')
+      toast.info('Browser notifications stay off. In-site reminders still work.')
     }
   }
 
@@ -84,15 +84,15 @@ export function NotificationsPage() {
   return (
     <AppShell
       title="Notifications & Reminders"
-      subtitle="In-app updates and gentle prayer reminder preferences"
+      subtitle="In-app updates and prayer reminder preferences."
     >
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         {/* Notification Inbox */}
         <Card className="lg:col-span-7">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <CardTitle>In-App Notifications</CardTitle>
+                <CardTitle>Notifications</CardTitle>
                 {unreadCount > 0 ? (
                   <Badge variant="completed" className="tabular-nums">
                     {unreadCount} unread
@@ -106,8 +106,8 @@ export function NotificationsPage() {
                 </Button>
               ) : null}
             </div>
-            <CardDescription>
-              Notifications never expose private prayer records of other members.
+            <CardDescription className="text-xs">
+              Updates never include private prayer records from other members.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -115,14 +115,14 @@ export function NotificationsPage() {
               <Skeleton className="h-36 w-full" />
             ) : notifQuery.isError ? (
               <ErrorState
-                description="Unable to load notifications."
+                description="Couldn't load notifications."
                 onRetry={() => void notifQuery.refetch()}
               />
             ) : notifications.length === 0 ? (
               <EmptyState
                 title="No notifications yet"
-                description="Encouragement reactions and account updates will appear here."
-                icon={<Bell className="h-5 w-5" aria-hidden="true" />}
+                description="Encouragement reactions and account updates appear here."
+                icon={<Bell className="h-4 w-4" aria-hidden="true" />}
               />
             ) : (
               <ul className="divide-y divide-border">
@@ -159,70 +159,71 @@ export function NotificationsPage() {
           </CardContent>
         </Card>
 
-        {/* Reminder Preferences */}
+        {/* Reminder Preferences — flattened hairline-divided list */}
         <Card className="lg:col-span-5">
           <CardHeader>
             <CardTitle>Reminder Preferences</CardTitle>
-            <CardDescription>Choose which prayers trigger gentle reminders while using the app.</CardDescription>
+            <CardDescription className="text-xs">
+              Choose which prayers trigger a reminder while this site is open.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5">
-              <div>
-                <label htmlFor="rem-insite" className="text-sm font-medium text-text">
-                  In-site prayer reminders
-                </label>
-                <p className="text-xs text-text-muted">
-                  Shows a calm notice inside the web app when a prayer window begins.
-                </p>
-              </div>
-              <Switch
-                id="rem-insite"
-                checked={prefs.in_site_enabled}
-                onCheckedChange={(checked) =>
-                  setPrefs((prev) => ({ ...prev, in_site_enabled: checked }))
-                }
-              />
-            </div>
-
-            <div className="space-y-2 rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <label htmlFor="rem-browser" className="text-sm font-medium text-text">
-                    Browser alerts (optional)
+          <CardContent className="space-y-5">
+            <div className="divide-y divide-border border-y border-border">
+              <div className="flex items-start justify-between gap-4 py-3.5">
+                <div className="min-w-0 space-y-0.5">
+                  <label htmlFor="rem-insite" className="text-sm font-medium text-text">
+                    In-site prayer reminders
                   </label>
                   <p className="text-xs text-text-muted">
-                    Permission status: <strong>{browserPermission}</strong>
+                    Shows a notice in the app when a prayer window starts.
                   </p>
                 </div>
                 <Switch
-                  id="rem-browser"
-                  checked={prefs.browser_enabled && browserPermission === 'granted'}
-                  disabled={browserPermission !== 'granted'}
+                  id="rem-insite"
+                  checked={prefs.in_site_enabled}
                   onCheckedChange={(checked) =>
-                    setPrefs((prev) => ({ ...prev, browser_enabled: checked }))
+                    setPrefs((prev) => ({ ...prev, in_site_enabled: checked }))
                   }
                 />
               </div>
-              {browserPermission !== 'granted' && browserPermission !== 'unsupported' ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handleRequestBrowserPermission()}
-                >
-                  Enable browser permission
-                </Button>
-              ) : null}
+
+              <div className="space-y-2.5 py-3.5">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0 space-y-0.5">
+                    <label htmlFor="rem-browser" className="text-sm font-medium text-text">
+                      Browser alerts (optional)
+                    </label>
+                    <p className="text-xs text-text-muted">
+                      Permission: <strong className="font-medium text-text">{browserPermission}</strong>
+                    </p>
+                  </div>
+                  <Switch
+                    id="rem-browser"
+                    checked={prefs.browser_enabled && browserPermission === 'granted'}
+                    disabled={browserPermission !== 'granted'}
+                    onCheckedChange={(checked) =>
+                      setPrefs((prev) => ({ ...prev, browser_enabled: checked }))
+                    }
+                  />
+                </div>
+                {browserPermission !== 'granted' && browserPermission !== 'unsupported' ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void handleRequestBrowserPermission()}
+                  >
+                    Allow browser notifications
+                  </Button>
+                ) : null}
+              </div>
             </div>
 
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-text-muted">Per-prayer reminders</p>
-              <div className="grid grid-cols-1 gap-2">
+            <div className="space-y-1">
+              <p className="pb-1 text-xs font-medium text-text-muted">Per prayer</p>
+              <div className="divide-y divide-border border-y border-border">
                 {PRAYERS.map((p) => (
-                  <div
-                    key={p}
-                    className="flex items-center justify-between rounded-[var(--radius-control)] border border-border px-3 py-2"
-                  >
+                  <div key={p} className="flex items-center justify-between py-2.5">
                     <label htmlFor={`rem-p-${p}`} className="text-sm text-text">
                       {PRAYER_LABELS[p]}
                     </label>
@@ -241,13 +242,10 @@ export function NotificationsPage() {
               </div>
             </div>
 
-            <div className="flex items-start gap-2 rounded-[var(--radius-control)] border border-border p-3 text-xs text-text-muted">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
-              <p>
-                Web reminders operate reliably while Namaz Together is open in your browser.
-                Delivery is not guaranteed when the browser tab is closed.
-              </p>
-            </div>
+            <p className="text-xs leading-relaxed text-text-muted">
+              Web reminders work while Namaz Together is open in your browser. Delivery isn&apos;t
+              guaranteed once the tab is closed.
+            </p>
           </CardContent>
           <CardFooter className="justify-end">
             <Button type="button" size="sm" isLoading={saving} onClick={() => void handleSavePrefs()}>
@@ -259,4 +257,3 @@ export function NotificationsPage() {
     </AppShell>
   )
 }
-

@@ -92,7 +92,7 @@ export function OnboardingPage() {
   return (
     <AuthLayout
       title="Set up your account"
-      subtitle="Choose your username and prayer defaults — you can change these anytime in Settings"
+      subtitle="Pick a username and prayer defaults. You can change these later in Settings."
       wide
     >
       <Card>

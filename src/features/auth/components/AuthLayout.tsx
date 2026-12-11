@@ -1,7 +1,8 @@
-import { Monitor, Moon, ShieldCheck, Sun } from 'lucide-react'
+import { Monitor, Moon, Sun } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useTheme, type ThemePreference } from '@/app/theme-context'
+import { BrandMark } from '@/components/brand/BrandMark'
 import { cn } from '@/lib/cn'
 
 function AuthThemeToggle() {
@@ -16,7 +17,7 @@ function AuthThemeToggle() {
     <div
       role="group"
       aria-label="Theme preference"
-      className="inline-flex items-center rounded-[var(--radius-control)] border border-border bg-surface-subtle p-0.5"
+      className="inline-flex items-center rounded-[var(--radius-control)] border border-border bg-surface p-0.5"
     >
       {options.map(({ value, label, icon: Icon }) => {
         const active = theme === value
@@ -28,9 +29,9 @@ function AuthThemeToggle() {
             aria-pressed={active}
             onClick={() => setTheme(value)}
             className={cn(
-              'inline-flex h-9 w-9 items-center justify-center rounded-[6px] transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
+              'inline-flex h-8 w-8 items-center justify-center rounded-[6px] transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
               active
-                ? 'bg-surface text-primary-text shadow-[var(--shadow-sm)]'
+                ? 'bg-surface-subtle text-text'
                 : 'text-text-muted hover:text-text',
             )}
           >
@@ -62,15 +63,12 @@ export function AuthLayout({
         Skip to main content
       </a>
 
-      <header className="flex h-16 items-center justify-between border-b border-border bg-surface px-4 sm:px-6">
+      <header className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4 sm:px-6">
         <Link
           to="/"
-          className="flex items-center gap-2.5 rounded-[var(--radius-control)] focus-visible:outline-2 focus-visible:outline-focus-ring"
+          className="rounded-[var(--radius-control)] focus-visible:outline-2 focus-visible:outline-focus-ring"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-primary text-primary-foreground">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <span className="text-sm font-semibold tracking-tight text-text">Namaz Together</span>
+          <BrandMark />
         </Link>
 
         <AuthThemeToggle />
@@ -79,26 +77,27 @@ export function AuthLayout({
       <main
         id="auth-main"
         tabIndex={-1}
-        className="flex flex-1 items-center justify-center px-4 py-8 focus:outline-none sm:px-6"
+        className="flex flex-1 items-center justify-center px-4 pt-4 pb-12 focus:outline-none sm:px-6"
       >
-        <div className={cn('w-full', wide ? 'max-w-xl' : 'max-w-md')}>
-          <div className="mb-6 space-y-1.5 text-center">
+        <div className={cn('w-full', wide ? 'max-w-2xl' : 'max-w-[416px]')}>
+          <div className="mb-6 space-y-1.5">
             <h1 className="text-2xl font-semibold tracking-tight text-text">{title}</h1>
-            {subtitle ? <p className="text-sm text-text-muted">{subtitle}</p> : null}
+            {subtitle ? <p className="text-sm leading-relaxed text-text-muted">{subtitle}</p> : null}
           </div>
           {children}
-          <footer className="mt-6 flex items-center justify-center gap-4 text-xs text-text-muted">
-            <Link to="/privacy" className="hover:text-text hover:underline">
-              Privacy Policy
-            </Link>
-            <span aria-hidden="true">&middot;</span>
-            <Link to="/terms" className="hover:text-text hover:underline">
-              Terms of Use
-            </Link>
+          <footer className="mt-6 flex items-center justify-between text-xs text-text-muted">
+            <span>Free for friends and family</span>
+            <div className="flex items-center gap-3">
+              <Link to="/privacy" className="hover:text-text hover:underline">
+                Privacy Policy
+              </Link>
+              <Link to="/terms" className="hover:text-text hover:underline">
+                Terms of Use
+              </Link>
+            </div>
           </footer>
         </div>
       </main>
     </div>
   )
 }
-

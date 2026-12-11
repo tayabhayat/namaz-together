@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Ban, Flag, Heart, UserCheck, UserPlus } from 'lucide-react'
+import { ArrowLeft, Ban, Flag, UserCheck, UserPlus } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -126,7 +126,7 @@ export function MemberProfilePage() {
       await submitReport(profile.username, reportReason)
       setReportReason('')
       setReportOpen(false)
-      toast.success('Report submitted for administrator review')
+      toast.success('Report sent for administrator review')
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
     } finally {
@@ -137,7 +137,7 @@ export function MemberProfilePage() {
   return (
     <AppShell
       title={profile ? profile.display_name : 'Member Profile'}
-      subtitle={profile ? `@${profile.username}` : 'Registered member summary'}
+      subtitle={profile ? `@${profile.username}` : 'Member summary'}
     >
       <div className="space-y-6">
         <Button asChild variant="ghost" size="sm">
@@ -152,7 +152,7 @@ export function MemberProfilePage() {
         ) : profileQuery.isError || !profile ? (
           <EmptyState
             title="Member unavailable"
-            description="This member does not exist, has chosen to remain private, or is unavailable to your account."
+            description="This account doesn't exist, is set to private, or isn't visible to you."
             action={
               <Button asChild variant="outline" size="sm">
                 <Link to="/community">Return to directory</Link>
@@ -160,7 +160,7 @@ export function MemberProfilePage() {
             }
           />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-12">
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
             <Card className="lg:col-span-8">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-4">
@@ -209,9 +209,9 @@ export function MemberProfilePage() {
                           <DialogHeader>
                             <DialogTitle>Block @{profile.username}?</DialogTitle>
                             <DialogDescription>
-                              Blocking is bilateral: neither of you will see each other in the
-                              directory, member profiles, circles, or send reactions. Any follow
-                              relationships will be removed.
+                              Neither of you will see each other in the directory, profiles, or
+                              circles, and reactions will stop. Any follows between you will be
+                              removed.
                             </DialogDescription>
                           </DialogHeader>
                           <DialogFooter>
@@ -241,8 +241,7 @@ export function MemberProfilePage() {
                             <DialogHeader>
                               <DialogTitle>Report @{profile.username}</DialogTitle>
                               <DialogDescription>
-                                Describe the concern for an administrator to review. Reports are
-                                rate-limited and audited.
+                                Describe what happened so an administrator can review it.
                               </DialogDescription>
                             </DialogHeader>
                             <div className="space-y-2">
@@ -258,7 +257,7 @@ export function MemberProfilePage() {
                                 value={reportReason}
                                 onChange={(e) => setReportReason(e.target.value)}
                                 className="w-full rounded-[var(--radius-control)] border border-border-strong bg-surface p-3 text-sm text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
-                                placeholder="Explain what happened..."
+                                placeholder="Explain what happened"
                               />
                             </div>
                             <DialogFooter>
@@ -279,33 +278,27 @@ export function MemberProfilePage() {
                 </div>
               </CardHeader>
 
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <h3 className="text-sm font-semibold text-text">
-                    Authorized Shared Progress ({today})
-                  </h3>
-                  <SharedProgressView progress={profile.shared_progress} />
-                </div>
+              <CardContent className="space-y-3 border-t border-border pt-4">
+                <h3 className="text-xs font-medium text-text-muted">
+                  Shared progress ({today})
+                </h3>
+                <SharedProgressView progress={profile.shared_progress} />
               </CardContent>
             </Card>
 
-            {/* Supportive Encouragement Panel */}
             <Card className="lg:col-span-4">
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>Send Encouragement</CardTitle>
-                  <Heart className="h-4 w-4 text-primary-text" aria-hidden="true" />
-                </div>
-                <CardDescription>
-                  Positive, respectful encouragement for today&apos;s shared activity.
+                <CardTitle>Send Encouragement</CardTitle>
+                <CardDescription className="text-xs">
+                  Send a short note of encouragement for today.
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {!canReact ? (
-                  <p className="text-xs text-text-muted">
+                  <p className="text-xs leading-relaxed text-text-muted">
                     {profile.is_self
-                      ? 'You cannot send reactions to your own profile.'
-                      : 'Supportive reactions are only available when a member shares progress categories.'}
+                      ? "You can't send reactions to yourself."
+                      : 'Reactions open when a member chooses to share progress.'}
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
@@ -335,4 +328,3 @@ export function MemberProfilePage() {
     </AppShell>
   )
 }
-

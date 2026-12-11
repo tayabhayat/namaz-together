@@ -40,7 +40,7 @@ export function QazaPage() {
       setOriginalDate('')
       setNote('')
       await qc.invalidateQueries({ queryKey: ['my-qaza'] })
-      toast.success('Private Qaza entry added')
+      toast.success('Qaza entry added')
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
     } finally {
@@ -53,7 +53,7 @@ export function QazaPage() {
     try {
       await setMyQazaCompleted(id, completed)
       await qc.invalidateQueries({ queryKey: ['my-qaza'] })
-      toast.success(completed ? 'Marked Qaza completed' : 'Marked Qaza pending')
+      toast.success(completed ? 'Marked completed' : 'Marked pending')
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
     } finally {
@@ -77,25 +77,27 @@ export function QazaPage() {
   return (
     <AppShell
       title="Private Qaza Tracker"
-      subtitle="Strictly private make-up prayer ledger — never shared with other members or administrators"
+      subtitle="Private make-up prayer ledger. Never shared with other members or administrators."
     >
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-border bg-surface px-4 py-3 text-sm">
-          <span className="flex items-center gap-2 text-text">
-            <Lock className="h-4 w-4 text-primary-text" aria-hidden="true" />
-            Completing a Qaza entry never silently alters your historical daily prayer log.
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+            Completing a Qaza entry leaves your past daily prayer logs unchanged.
           </span>
-          <div className="flex gap-2 tabular-nums">
+          <div className="flex items-center gap-2 tabular-nums">
             <Badge variant="neutral">{pendingCount} pending</Badge>
             <Badge variant="completed">{completedCount} completed</Badge>
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
           <Card className="lg:col-span-4">
             <CardHeader>
               <CardTitle>Add Qaza Entry</CardTitle>
-              <CardDescription>Record a make-up prayer privately.</CardDescription>
+              <CardDescription className="text-xs">
+                Track a make-up prayer privately.
+              </CardDescription>
             </CardHeader>
             <form onSubmit={handleAdd} noValidate>
               <CardContent className="space-y-4">
@@ -128,7 +130,7 @@ export function QazaPage() {
                     id="qaza-note"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="Optional personal reminder"
+                    placeholder="Personal reminder"
                     maxLength={200}
                   />
                 </FormField>
@@ -144,21 +146,23 @@ export function QazaPage() {
 
           <Card className="lg:col-span-8">
             <CardHeader>
-              <CardTitle>Your Private Qaza Records</CardTitle>
-              <CardDescription>Only visible to your signed-in account.</CardDescription>
+              <CardTitle>Your Qaza Ledger</CardTitle>
+              <CardDescription className="text-xs">
+                Visible only to your signed-in account.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {qazaQuery.isLoading ? (
                 <Skeleton className="h-40 w-full" />
               ) : qazaQuery.isError ? (
                 <ErrorState
-                  description="Unable to load your Qaza records."
+                  description="Couldn't load your Qaza records."
                   onRetry={() => void qazaQuery.refetch()}
                 />
               ) : records.length === 0 ? (
                 <EmptyState
                   title="No Qaza records"
-                  description="Add a make-up prayer on the left to track it privately."
+                  description="Add a make-up prayer on the left to keep a private record."
                 />
               ) : (
                 <ul className="divide-y divide-border">
@@ -169,7 +173,7 @@ export function QazaPage() {
                         key={rec.id}
                         className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                       >
-                        <div className="space-y-0.5">
+                        <div className="min-w-0 space-y-0.5">
                           <div className="flex items-center gap-2">
                             <span className="text-sm font-semibold text-text">
                               {PRAYER_LABELS[rec.prayer]}
@@ -179,7 +183,7 @@ export function QazaPage() {
                             </Badge>
                           </div>
                           <p className="text-xs text-text-muted tabular-nums">
-                            {rec.original_date ? `Original date: ${rec.original_date}` : 'Date unspecified'}
+                            {rec.original_date ? rec.original_date : 'Date unspecified'}
                             {rec.note ? ` · ${rec.note}` : ''}
                           </p>
                         </div>
@@ -188,7 +192,7 @@ export function QazaPage() {
                           <Button
                             type="button"
                             size="sm"
-                            variant={done ? 'outline' : 'primary'}
+                            variant="outline"
                             disabled={busyId === rec.id}
                             onClick={() => void handleToggle(rec.id, !done)}
                           >
@@ -199,7 +203,7 @@ export function QazaPage() {
                               </>
                             ) : (
                               <>
-                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                <CheckCircle2 className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
                                 Mark completed
                               </>
                             )}
@@ -227,4 +231,3 @@ export function QazaPage() {
     </AppShell>
   )
 }
-

@@ -17,7 +17,6 @@ import {
   Moon,
   Settings,
   Shield,
-  ShieldCheck,
   Sun,
   Users,
   X,
@@ -25,6 +24,7 @@ import {
 import { useContext, useState, type ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import { useTheme, type ThemePreference } from '@/app/theme-context'
+import { BrandMark } from '@/components/brand/BrandMark'
 import { useAuth } from '@/features/auth/auth-context'
 import { listMyNotifications } from '@/features/notifications/api'
 import { cn } from '@/lib/cn'
@@ -116,8 +116,8 @@ function SidebarNav({
       className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4"
     >
       {groups.map((group) => (
-        <div key={group.label} className="space-y-1">
-          <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+        <div key={group.label} className="space-y-0.5">
+          <p className="px-3 pb-1 text-[11px] font-medium tracking-wide text-text-muted">
             {group.label}
           </p>
           {group.items.map((item) => {
@@ -130,20 +130,30 @@ function SidebarNav({
                 onClick={onNavigate}
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-10 items-center justify-between gap-2 rounded-[var(--radius-control)] px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring',
+                    'flex min-h-9 items-center justify-between gap-2 rounded-[var(--radius-control)] px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring',
                     isActive
-                      ? 'bg-primary-subtle text-primary-text'
-                      : 'text-text-muted hover:bg-surface-subtle hover:text-text',
+                      ? 'bg-surface-subtle font-medium text-text'
+                      : 'text-text-muted hover:bg-surface-subtle/60 hover:text-text',
                   )
                 }
               >
-                <span className="flex min-w-0 items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {item.to === '/notifications' && showNotificationBadge ? (
-                  <UnreadNotificationsBadge enabled={showNotificationBadge} />
-                ) : null}
+                {({ isActive }) => (
+                  <>
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Icon
+                        className={cn(
+                          'h-4 w-4 shrink-0',
+                          isActive ? 'text-primary-text' : 'text-text-muted',
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.to === '/notifications' && showNotificationBadge ? (
+                      <UnreadNotificationsBadge enabled={showNotificationBadge} />
+                    ) : null}
+                  </>
+                )}
               </NavLink>
             )
           })}
@@ -166,7 +176,7 @@ function ThemeToggle() {
     <div
       role="group"
       aria-label="Theme preference"
-      className="inline-flex items-center rounded-[var(--radius-control)] border border-border bg-surface-subtle p-0.5"
+      className="inline-flex shrink-0 items-center rounded-[var(--radius-control)] border border-border bg-surface-subtle p-0.5"
     >
       {options.map(({ value, label, icon: Icon }) => {
         const active = theme === value
@@ -178,9 +188,9 @@ function ThemeToggle() {
             aria-pressed={active}
             onClick={() => setTheme(value)}
             className={cn(
-              'inline-flex h-9 w-9 items-center justify-center rounded-[6px] transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
+              'inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-[6px] transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
               active
-                ? 'bg-surface text-primary-text shadow-[var(--shadow-sm)]'
+                ? 'bg-surface text-text shadow-[var(--shadow-sm)]'
                 : 'text-text-muted hover:text-text',
             )}
           >
@@ -192,28 +202,12 @@ function ThemeToggle() {
   )
 }
 
-function BrandMark() {
-  return (
-    <div className="flex items-center gap-2.5">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-primary text-primary-foreground">
-        <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-      </div>
-      <div className="min-w-0">
-        <span className="block truncate text-sm font-semibold tracking-tight text-text">
-          Namaz Together
-        </span>
-        <span className="block truncate text-xs text-text-muted">Private &amp; consent-first</span>
-      </div>
-    </div>
-  )
-}
-
 function SidebarFooter({ onAfterSignOut }: { onAfterSignOut?: () => void }) {
   const { session, signOut } = useAuth()
   const navigate = useNavigate()
 
   return (
-    <div className="border-t border-border p-4 space-y-2.5">
+    <div className="border-t border-border p-3 space-y-2">
       {session ? (
         <button
           type="button"
@@ -223,13 +217,13 @@ function SidebarFooter({ onAfterSignOut }: { onAfterSignOut?: () => void }) {
               navigate('/login', { replace: true })
             })
           }
-          className="flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-control)] px-3 text-sm font-medium text-text-muted transition-colors hover:bg-surface-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
+          className="flex min-h-9 w-full items-center gap-2.5 rounded-[var(--radius-control)] px-3 text-sm text-text-muted transition-colors hover:bg-surface-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
         >
           <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Sign out</span>
         </button>
       ) : null}
-      <div className="flex items-center gap-2 px-1 text-xs text-text-muted">
+      <div className="flex items-center gap-2 px-3 text-xs text-text-muted">
         <Link to="/privacy" className="hover:text-text hover:underline">
           Privacy
         </Link>
@@ -275,7 +269,12 @@ export function AppShell({
           className="hidden w-60 shrink-0 flex-col border-r border-border bg-surface lg:flex"
         >
           <div className="flex h-16 items-center border-b border-border px-4">
-            <BrandMark />
+            <Link
+              to="/"
+              className="rounded-[var(--radius-control)] focus-visible:outline-2 focus-visible:outline-focus-ring"
+            >
+              <BrandMark />
+            </Link>
           </div>
           <SidebarNav isAdmin={isAdmin} showNotificationBadge={showNotificationBadge} />
           <SidebarFooter />
@@ -283,21 +282,21 @@ export function AppShell({
 
         {/* Main workspace column */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-surface px-4 lg:px-6">
-            <div className="flex min-w-0 items-center gap-3">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border bg-surface px-4 lg:px-8">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               {/* Mobile / tablet drawer trigger */}
               <DialogPrimitive.Root open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
                 <DialogPrimitive.Trigger asChild>
                   <button
                     type="button"
                     aria-label="Open navigation menu"
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-border bg-surface text-text hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-focus-ring lg:hidden cursor-pointer"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-border bg-surface text-text hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-focus-ring lg:hidden cursor-pointer"
                   >
                     <Menu className="h-5 w-5" aria-hidden="true" />
                   </button>
                 </DialogPrimitive.Trigger>
                 <DialogPrimitive.Portal>
-                  <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/45 lg:hidden" />
+                  <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/50 lg:hidden" />
                   <DialogPrimitive.Content
                     aria-describedby={undefined}
                     className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-surface shadow-[var(--shadow-md)] focus:outline-none lg:hidden"
@@ -325,7 +324,7 @@ export function AppShell({
               </DialogPrimitive.Root>
 
               <div className="min-w-0">
-                <h1 className="truncate text-lg font-semibold tracking-tight text-text sm:text-xl">
+                <h1 className="truncate text-base font-semibold tracking-tight text-text sm:text-lg">
                   {title}
                 </h1>
                 {subtitle ? (
@@ -340,7 +339,7 @@ export function AppShell({
           <main
             id="main-content"
             tabIndex={-1}
-            className="mx-auto w-full max-w-[1440px] flex-1 scroll-mt-16 px-4 py-6 focus:outline-none lg:px-6"
+            className="mx-auto w-full max-w-[1280px] flex-1 scroll-mt-16 px-4 py-6 focus:outline-none lg:px-8 lg:py-7"
           >
             {children}
           </main>

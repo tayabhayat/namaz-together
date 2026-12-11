@@ -34,7 +34,7 @@ export function VerifyEmailPage() {
   return (
     <AuthLayout
       title="Confirm your email"
-      subtitle="One click opens your personal prayer dashboard — no code or extra setup required"
+      subtitle="Open the link in your inbox to go straight to your dashboard."
     >
       <Card>
         <CardContent className="space-y-4 pt-6 text-center">

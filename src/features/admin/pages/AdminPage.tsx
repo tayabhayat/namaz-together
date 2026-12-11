@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Copy, KeyRound, ShieldAlert, Volume2 } from 'lucide-react'
+import { Copy, KeyRound, ShieldAlert } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -84,7 +84,7 @@ export function AdminPage() {
       <AppShell title="Administration" subtitle="Restricted area">
         <EmptyState
           title="Administrator permissions required"
-          description="Only server-assigned administrators can access operational moderation tools."
+          description="Only server-assigned administrators can access moderation tools."
           icon={<ShieldAlert className="h-5 w-5 text-danger-text" aria-hidden="true" />}
           action={
             <Button asChild variant="outline" size="sm">
@@ -115,7 +115,7 @@ export function AdminPage() {
     try {
       await adminSetRegistrationMode(next)
       await refreshAll()
-      toast.success(`Registration mode updated to ${next.replace('_', ' ')}`)
+      toast.success(`Registration mode switched to ${next.replace('_', ' ')}`)
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
     } finally {
@@ -129,7 +129,7 @@ export function AdminPage() {
       const res = await adminIssueInvite(168)
       setIssuedToken(res.token)
       await refreshAll()
-      toast.success('Single-use registration invite generated (expires in 7 days)')
+      toast.success('Single-use invite created (expires in 7 days)')
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
     } finally {
@@ -140,7 +140,7 @@ export function AdminPage() {
   async function handlePublishAnnouncement(e: FormEvent) {
     e.preventDefault()
     if (annTitle.trim().length < 3 || annBody.trim().length < 3) {
-      toast.error('Title and body must each be at least 3 characters.')
+      toast.error('Title and message must each be at least 3 characters.')
       return
     }
     setBusy(true)
@@ -149,7 +149,7 @@ export function AdminPage() {
       setAnnTitle('')
       setAnnBody('')
       await refreshAll()
-      toast.success('Community announcement published')
+      toast.success('Announcement published')
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
     } finally {
@@ -163,42 +163,42 @@ export function AdminPage() {
   return (
     <AppShell
       title="Administration & Moderation"
-      subtitle="Aggregate operational controls only — administrators never have access to private prayer or Qaza records"
+      subtitle="Operational controls only. Administrators never see private prayer or Qaza records."
     >
       <div className="space-y-6">
         {metricsQuery.isLoading ? (
           <Skeleton className="h-24 w-full" />
         ) : metricsQuery.isError || !metrics ? (
           <ErrorState
-            description="Unable to load administrative metrics."
+            description="Couldn't load administrative metrics."
             onRetry={() => void metricsQuery.refetch()}
           />
         ) : (
           <section
             aria-label="Aggregate operational metrics"
-            className="grid grid-cols-2 divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface shadow-[var(--shadow-sm)] sm:grid-cols-5 sm:divide-x sm:divide-y-0"
+            className="grid grid-cols-2 divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface sm:grid-cols-5 sm:divide-x sm:divide-y-0"
           >
             <div className="p-4">
               <p className="text-xs text-text-muted">Active members</p>
-              <p className="mt-1 tabular-nums text-2xl font-semibold text-text">
+              <p className="mt-1 tabular-nums text-2xl font-semibold tracking-tight text-text">
                 {metrics.active_members}
               </p>
             </div>
             <div className="p-4">
               <p className="text-xs text-text-muted">Pending onboarding</p>
-              <p className="mt-1 tabular-nums text-2xl font-semibold text-text">
+              <p className="mt-1 tabular-nums text-2xl font-semibold tracking-tight text-text">
                 {metrics.pending_onboarding}
               </p>
             </div>
             <div className="p-4">
               <p className="text-xs text-text-muted">Suspended</p>
-              <p className="mt-1 tabular-nums text-2xl font-semibold text-text">
+              <p className="mt-1 tabular-nums text-2xl font-semibold tracking-tight text-text">
                 {metrics.suspended_members}
               </p>
             </div>
             <div className="p-4">
               <p className="text-xs text-text-muted">Open reports</p>
-              <p className="mt-1 tabular-nums text-2xl font-semibold text-text">
+              <p className="mt-1 tabular-nums text-2xl font-semibold tracking-tight text-text">
                 {metrics.open_reports}
               </p>
             </div>
@@ -213,14 +213,14 @@ export function AdminPage() {
           </section>
         )}
 
-        {/* Access Mode & Registration Invitations */}
-        <div className="grid gap-6 lg:grid-cols-2">
+        {/* Access Mode & Announcements */}
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
           <Card>
             <CardHeader>
               <CardTitle>Registration Access &amp; Invitations</CardTitle>
-              <CardDescription>
-                Default is open registration; switch to invite-only anytime. Tokens are 256-bit
-                random, SHA-256 hashed, expiring, and single-use.
+              <CardDescription className="text-xs">
+                Switch between open registration and invite-only mode anytime. Invite tokens expire
+                after 7 days and work once.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -248,9 +248,7 @@ export function AdminPage() {
 
               {inviteUrl ? (
                 <div className="rounded-[var(--radius-control)] border border-primary/30 bg-primary-subtle/50 p-3 space-y-2 text-xs">
-                  <p className="font-medium text-text">
-                    One-time invite link (copied via fragment, never logged):
-                  </p>
+                  <p className="font-medium text-text">One-time invite link (shown once):</p>
                   <code className="block break-all rounded bg-surface p-2 text-[11px] text-text">
                     {inviteUrl}
                   </code>
@@ -306,15 +304,11 @@ export function AdminPage() {
             </CardContent>
           </Card>
 
-          {/* Community Announcements */}
           <Card>
             <CardHeader>
-              <div className="flex items-center gap-2">
-                <Volume2 className="h-4 w-4 text-primary-text" aria-hidden="true" />
-                <CardTitle>Community Announcements</CardTitle>
-              </div>
-              <CardDescription>
-                Published announcements appear calmly on the Community page for active members.
+              <CardTitle>Community Announcements</CardTitle>
+              <CardDescription className="text-xs">
+                Published notices appear on the Dashboard and Community pages for active members.
               </CardDescription>
             </CardHeader>
             <form onSubmit={handlePublishAnnouncement} noValidate>
@@ -324,7 +318,7 @@ export function AdminPage() {
                     id="ann-title"
                     value={annTitle}
                     onChange={(e) => setAnnTitle(e.target.value)}
-                    placeholder="e.g. Ramadan reminder"
+                    placeholder="Ramadan schedule note"
                     maxLength={120}
                   />
                 </FormField>
@@ -377,8 +371,8 @@ export function AdminPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CardTitle>Member Management</CardTitle>
-                <CardDescription>
-                  Membership status administration only (no access to private worship data).
+                <CardDescription className="text-xs">
+                  Manage account status without viewing private worship records.
                 </CardDescription>
               </div>
               <Input
@@ -448,7 +442,7 @@ export function AdminPage() {
                           {m.status === 'active' ? 'Suspend' : 'Reactivate'}
                         </Button>
                       ) : (
-                        <span className="text-xs text-text-muted">—</span>
+                        <span className="text-xs text-text-muted">&ndash;</span>
                       )}
                     </TableCell>
                   </TableRow>
@@ -459,11 +453,13 @@ export function AdminPage() {
         </Card>
 
         {/* Moderation Reports Queue & Audit Log */}
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
           <Card>
             <CardHeader>
-              <CardTitle>Moderation Reports Queue</CardTitle>
-              <CardDescription>Review and resolve member-submitted reports.</CardDescription>
+              <CardTitle>Moderation Reports</CardTitle>
+              <CardDescription className="text-xs">
+                Review and resolve reports submitted by members.
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {(reportsQuery.data?.length ?? 0) === 0 ? (
@@ -518,9 +514,9 @@ export function AdminPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Operational Audit Log</CardTitle>
-              <CardDescription>
-                Administrative actions only — never logs raw prayer data or secrets.
+              <CardTitle>Audit Log</CardTitle>
+              <CardDescription className="text-xs">
+                Administrative actions only. Prayer records and secrets are never logged.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -548,4 +544,3 @@ export function AdminPage() {
     </AppShell>
   )
 }
-

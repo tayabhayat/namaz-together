@@ -99,11 +99,11 @@ export function LoginPage() {
   return (
     <AuthLayout
       title="Sign in to Namaz Together"
-      subtitle="Private, consent-first prayer tracking for friends and family"
+      subtitle="Track your five daily prayers privately."
     >
       <Card>
         <form onSubmit={handleSubmit} noValidate>
-          <CardContent className="space-y-4 pt-6">
+          <CardContent className="space-y-4 pt-5">
             {formError ? (
               <div
                 role="alert"
@@ -118,6 +118,7 @@ export function LoginPage() {
                 id="login-email"
                 type="email"
                 autoComplete="email"
+                placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 aria-invalid={Boolean(fieldErrors.email)}
@@ -156,30 +157,32 @@ export function LoginPage() {
             <Button type="submit" className="w-full" isLoading={isSubmitting}>
               Sign in
             </Button>
-
-            <div className="border-t border-border pt-4">
-              <Button asChild variant="outline" className="w-full">
-                <Link to={registrationMode === 'invite_only' ? '/invite' : '/register'}>
-                  Create an account
-                </Link>
-              </Button>
-            </div>
           </CardContent>
         </form>
 
-        {registrationMode === 'invite_only' ? (
-          <CardFooter className="justify-center text-xs text-text-muted">
+        <CardFooter className="justify-center text-sm text-text-muted">
+          {registrationMode === 'invite_only' ? (
             <span>
-              Registration is currently invite-only.{' '}
+              Have an invite code?{' '}
               <Link
                 to="/invite"
                 className="font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring"
               >
-                Redeem an invitation code
+                Create an account
               </Link>
             </span>
-          </CardFooter>
-        ) : null}
+          ) : (
+            <span>
+              New here?{' '}
+              <Link
+                to="/register"
+                className="font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring"
+              >
+                Create an account
+              </Link>
+            </span>
+          )}
+        </CardFooter>
       </Card>
     </AuthLayout>
   )

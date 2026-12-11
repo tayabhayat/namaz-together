@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Eye, Lock, ShieldOff } from 'lucide-react'
+import { CheckCircle2, Lock, ShieldOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -38,32 +38,32 @@ const CONSENT_ITEMS: {
   {
     key: 'directory_visible',
     label: 'Appear in registered member directory',
-    description: 'Allows other registered, non-blocked members to find your display name and username.',
+    description: 'Lets non-blocked members find your display name and username.',
   },
   {
     key: 'share_daily_count',
     label: 'Share daily completed prayer count',
-    description: 'Shows only completed count (never denominators or excused status).',
+    description: 'Shows only your completed count, never denominators or excused status.',
   },
   {
     key: 'share_prayer_indicators',
     label: 'Share individual completed prayer indicators',
-    description: 'Shows completed checkmarks per prayer; absent indicators never imply a missed prayer.',
+    description: 'Shows completed prayers only. Unmarked prayers never imply missed status.',
   },
   {
     key: 'share_weekly_summary',
     label: 'Share weekly completed total',
-    description: 'Shows total completed prayers over the week with no exemption-adjusted denominator.',
+    description: 'Shows your weekly completed count without exemption-adjusted denominators.',
   },
   {
     key: 'share_monthly_summary',
     label: 'Share monthly completed total',
-    description: 'Shows total completed prayers over the month with no exemption-adjusted denominator.',
+    description: 'Shows your monthly completed count without exemption-adjusted denominators.',
   },
   {
     key: 'share_current_streak',
     label: 'Share current streak count',
-    description: 'Shows your current personal streak to authorized members (never publicly ranked).',
+    description: 'Shows your current personal streak without public rankings.',
   },
 ]
 
@@ -116,74 +116,76 @@ export function PrivacySettingsPage() {
   return (
     <AppShell
       title="Privacy & Consent"
-      subtitle="All sharing starts disabled — control every category independently"
+      subtitle="All sharing starts off. Choose each option independently."
     >
       <div className="space-y-6">
-        <div className="flex flex-wrap gap-2">
-          <Button asChild size="sm" variant="outline">
-            <Link to="/settings">Profile &amp; Prayer Defaults</Link>
-          </Button>
-          <Button asChild size="sm" variant="primary">
-            <Link to="/settings/privacy">Privacy &amp; Sharing</Link>
-          </Button>
-        </div>
+        <nav aria-label="Settings sections" className="flex gap-6 border-b border-border">
+          <Link
+            to="/settings"
+            className="border-b-2 border-transparent pb-2.5 text-sm font-medium text-text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
+          >
+            Profile &amp; Prayer Defaults
+          </Link>
+          <Link
+            to="/settings/privacy"
+            aria-current="page"
+            className="border-b-2 border-primary pb-2.5 text-sm font-medium text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
+          >
+            Privacy &amp; Sharing
+          </Link>
+        </nav>
 
         {privacyQuery.isLoading ? (
           <Skeleton className="h-72 w-full" />
         ) : privacyQuery.isError ? (
           <ErrorState
-            description="Could not load your privacy preferences."
+            description="Couldn't load your privacy preferences."
             onRetry={() => void privacyQuery.refetch()}
           />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-5">
-            <Card className="lg:col-span-3">
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+            {/* Granular Consent Controls — flat hairline-divided rows */}
+            <Card className="lg:col-span-7">
               <CardHeader>
-                <CardTitle>Granular Consent Controls</CardTitle>
-                <CardDescription>
-                  Changes take effect immediately on all subsequent server requests. Previously
-                  viewed information or screenshots cannot be recalled.
+                <CardTitle>Sharing Controls</CardTitle>
+                <CardDescription className="text-xs">
+                  Changes apply immediately on future requests. Anything another member already saw
+                  or screenshotted can&apos;t be recalled.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-text-muted">Directory discoverability</p>
-                  {CONSENT_ITEMS.slice(0, 1).map((item) => (
-                    <div
-                      key={item.key}
-                      className="flex items-start justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5"
-                    >
-                      <div className="space-y-0.5">
-                        <label
-                          htmlFor={`privacy-${item.key}`}
-                          className="text-sm font-medium text-text"
-                        >
-                          {item.label}
-                        </label>
-                        <p className="text-xs text-text-muted">{item.description}</p>
+                <div>
+                  <p className="pb-1.5 text-xs font-medium text-text-muted">Directory</p>
+                  <div className="border-y border-border">
+                    {CONSENT_ITEMS.slice(0, 1).map((item) => (
+                      <div key={item.key} className="flex items-start justify-between gap-4 py-3.5">
+                        <div className="min-w-0 space-y-0.5">
+                          <label
+                            htmlFor={`privacy-${item.key}`}
+                            className="text-sm font-medium text-text"
+                          >
+                            {item.label}
+                          </label>
+                          <p className="text-xs text-text-muted">{item.description}</p>
+                        </div>
+                        <Switch
+                          id={`privacy-${item.key}`}
+                          checked={Boolean(draft[item.key])}
+                          onCheckedChange={(checked) =>
+                            setDraft((prev) => ({ ...prev, [item.key]: checked }))
+                          }
+                        />
                       </div>
-                      <Switch
-                        id={`privacy-${item.key}`}
-                        checked={Boolean(draft[item.key])}
-                        onCheckedChange={(checked) =>
-                          setDraft((prev) => ({ ...prev, [item.key]: checked }))
-                        }
-                      />
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
 
-                <div className="space-y-2">
-                  <p className="text-xs font-medium text-text-muted">
-                    Progress sharing categories (5 independent controls)
-                  </p>
-                  <div className="space-y-2.5">
+                <div>
+                  <p className="pb-1.5 text-xs font-medium text-text-muted">Progress sharing</p>
+                  <div className="divide-y divide-border border-y border-border">
                     {CONSENT_ITEMS.slice(1).map((item) => (
-                      <div
-                        key={item.key}
-                        className="flex items-start justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5"
-                      >
-                        <div className="space-y-0.5">
+                      <div key={item.key} className="flex items-start justify-between gap-4 py-3.5">
+                        <div className="min-w-0 space-y-0.5">
                           <label
                             htmlFor={`privacy-${item.key}`}
                             className="text-sm font-medium text-text"
@@ -210,7 +212,7 @@ export function PrivacySettingsPage() {
                   variant="outline"
                   size="sm"
                   disabled={!anyEnabled || saving}
-                  onClick={() => void saveSettings(ALL_OFF, 'All sharing consent revoked')}
+                  onClick={() => void saveSettings(ALL_OFF, 'All sharing revoked')}
                 >
                   <ShieldOff className="h-4 w-4" aria-hidden="true" />
                   Revoke all sharing
@@ -226,89 +228,88 @@ export function PrivacySettingsPage() {
               </CardFooter>
             </Card>
 
-            {/* Live shared-field preview */}
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <div className="flex items-center gap-2">
-                  <Eye className="h-4 w-4 text-primary-text" aria-hidden="true" />
-                  <CardTitle>What authorized members can see</CardTitle>
+            {/* Live shared-field preview — single clean divided panel */}
+            <aside className="divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface lg:col-span-5">
+              <div className="p-5 space-y-4">
+                <div className="space-y-0.5">
+                  <h2 className="text-[15px] font-semibold tracking-tight text-text">
+                    What members can see
+                  </h2>
+                  <p className="text-xs text-text-muted">
+                    Preview of fields visible to non-blocked registered members.
+                  </p>
                 </div>
-                <CardDescription>
-                  Live preview of fields visible to non-blocked registered members.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm">
+
                 {!anyEnabled ? (
-                  <div className="rounded-[var(--radius-control)] border border-border bg-surface-subtle p-4 text-center space-y-1.5">
+                  <div className="space-y-1.5 py-4 text-center">
                     <Lock className="mx-auto h-5 w-5 text-primary-text" aria-hidden="true" />
-                    <p className="font-medium text-text">Completely private</p>
+                    <p className="text-sm font-medium text-text">Completely private</p>
                     <p className="text-xs text-text-muted">
-                      No other member can discover your profile or view any prayer summaries.
+                      Other members can&apos;t find your profile or view any prayer summaries.
                     </p>
                   </div>
                 ) : (
-                  <div className="space-y-2.5 rounded-[var(--radius-control)] border border-border bg-surface-subtle p-4">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium text-text">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-medium text-text">
                         {profileQuery.data?.display_name ?? 'Your Name'}
                       </span>
                       <Badge variant="neutral">@{profileQuery.data?.username ?? 'username'}</Badge>
                     </div>
-                    <ul className="space-y-1.5 pt-2 text-xs text-text-muted">
+                    <ul className="space-y-1.5 text-xs text-text">
                       {draft.directory_visible ? (
-                        <li className="flex items-center gap-1.5 text-text">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
-                          Discoverable in registered member directory
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary-text" aria-hidden="true" />
+                          Discoverable in member directory
                         </li>
                       ) : null}
                       {draft.share_daily_count ? (
-                        <li className="flex items-center gap-1.5 text-text">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary-text" aria-hidden="true" />
                           Daily completed count (e.g. &ldquo;3 completed&rdquo;)
                         </li>
                       ) : null}
                       {draft.share_prayer_indicators ? (
-                        <li className="flex items-center gap-1.5 text-text">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary-text" aria-hidden="true" />
                           Completed prayer checkmarks only
                         </li>
                       ) : null}
                       {draft.share_weekly_summary ? (
-                        <li className="flex items-center gap-1.5 text-text">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary-text" aria-hidden="true" />
                           Weekly completed total
                         </li>
                       ) : null}
                       {draft.share_monthly_summary ? (
-                        <li className="flex items-center gap-1.5 text-text">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary-text" aria-hidden="true" />
                           Monthly completed total
                         </li>
                       ) : null}
                       {draft.share_current_streak ? (
-                        <li className="flex items-center gap-1.5 text-text">
-                          <CheckCircle2 className="h-3.5 w-3.5 text-primary-text" aria-hidden="true" />
+                        <li className="flex items-center gap-2">
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary-text" aria-hidden="true" />
                           Current streak count
                         </li>
                       ) : null}
                     </ul>
                   </div>
                 )}
+              </div>
 
-                <div className="rounded-[var(--radius-control)] border border-border p-3.5 space-y-1">
-                  <p className="text-xs font-semibold text-text">Always strictly private</p>
-                  <p className="text-xs text-text-muted">
-                    Missed prayers, excused statuses and reasons, private denominators, Qaza
-                    records, email address, and exact location are never exposed to other members or
-                    administrators.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+              <div className="p-5 space-y-1">
+                <p className="text-xs font-semibold text-text">Always private</p>
+                <p className="text-xs leading-relaxed text-text-muted">
+                  Missed prayers, excused statuses, private denominators, Qaza records, email
+                  addresses, and exact locations are never shared with other members or
+                  administrators.
+                </p>
+              </div>
+            </aside>
           </div>
         )}
       </div>
     </AppShell>
   )
 }
-

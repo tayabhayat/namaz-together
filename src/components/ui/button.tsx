@@ -5,16 +5,16 @@ import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:pointer-events-none disabled:bg-surface-subtle disabled:text-text-muted disabled:border disabled:border-border disabled:shadow-none cursor-pointer',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:pointer-events-none disabled:opacity-50 disabled:bg-surface-subtle disabled:text-text-muted disabled:border disabled:border-border disabled:shadow-none cursor-pointer',
   {
     variants: {
       variant: {
         primary: 'bg-primary text-primary-foreground hover:bg-primary-hover',
         secondary:
-          'bg-surface-subtle text-text border border-border hover:bg-border/50',
+          'bg-surface-subtle text-text border border-border hover:bg-border/60',
         outline:
           'border border-border-strong bg-surface text-text hover:bg-surface-subtle',
-        ghost: 'text-text hover:bg-surface-subtle',
+        ghost: 'text-text-muted hover:bg-surface-subtle hover:text-text',
         danger: 'bg-danger text-danger-foreground hover:bg-danger-hover',
       },
       size: {
@@ -68,4 +68,3 @@ export function Button({
     </Comp>
   )
 }
-

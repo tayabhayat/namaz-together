@@ -218,7 +218,7 @@ test('Phase 3 full E2E: dashboard logging, persistence, calendar, analytics, 8 v
     // Test Historical navigation on Dashboard (Previous day -> Today)
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.getByRole('button', { name: 'Previous day' }).click()
-    await expect(page.getByText('Historical day')).toBeVisible()
+    await expect(page.getByText('Past day')).toBeVisible()
     await page.getByRole('button', { name: 'Today' }).click()
     await expect(page.getByTestId('daily-completion-ratio')).toHaveText('0 / 4')
 

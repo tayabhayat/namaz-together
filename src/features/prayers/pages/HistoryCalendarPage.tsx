@@ -2,8 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { AppShell } from '@/components/layout/AppShell'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ui/states'
@@ -102,7 +100,6 @@ export function HistoryCalendarPage() {
     setSelectedDate(today)
   }
 
-  // Monthly totals (in-month elapsed + today recorded counts)
   const monthSummary = useMemo(() => {
     let prayed = 0
     let completedDays = 0
@@ -121,66 +118,68 @@ export function HistoryCalendarPage() {
   return (
     <AppShell
       title="Prayer History"
-      subtitle={`Browse and edit past local prayer logs (${timeZone})`}
+      subtitle={`Review and update past logs (${timeZone})`}
     >
       <div className="space-y-6">
         {logsQuery.isError ? (
           <ErrorState
-            title="Unable to load monthly prayer history"
-            description="Check your connection and retry to view your saved calendar records."
+            title="Couldn't load monthly history"
+            description="Check your connection and retry to reload your calendar."
             onRetry={() => void logsQuery.refetch()}
           />
         ) : null}
 
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Monthly Calendar Column */}
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+          {/* Monthly Calendar */}
           <Card className="lg:col-span-7">
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <CardTitle>{formatMonthHeading(viewMonth.year, viewMonth.month)}</CardTitle>
-                  <CardDescription className="tabular-nums">
-                    {monthSummary.prayed} prayers recorded &middot; {monthSummary.completedDays}{' '}
+                  <CardDescription className="tabular-nums text-xs">
+                    {monthSummary.prayed} prayed, {monthSummary.completedDays}{' '}
                     completed {monthSummary.completedDays === 1 ? 'day' : 'days'}
                   </CardDescription>
                 </div>
 
                 <div
-                  className="flex items-center gap-1.5"
+                  className="inline-flex items-center rounded-[var(--radius-control)] border border-border bg-surface-subtle/60 p-0.5"
                   role="group"
                   aria-label="Month navigation"
                 >
-                  <Button
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
                     aria-label="Previous month"
                     onClick={() =>
                       setViewMonth((prev) => shiftMonth(prev.year, prev.month, -1))
                     }
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-text-muted transition-colors hover:bg-surface hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <Button
+                  </button>
+                  <button
                     type="button"
-                    variant={isCurrentMonth && activeDate === today ? 'secondary' : 'outline'}
-                    size="sm"
                     onClick={handleJumpToday}
+                    className={cn(
+                      'inline-flex h-8 items-center rounded-[6px] px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
+                      isCurrentMonth && activeDate === today
+                        ? 'text-text-muted'
+                        : 'text-text hover:bg-surface',
+                    )}
                   >
                     Today
-                  </Button>
-                  <Button
+                  </button>
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
                     aria-label="Next month"
                     disabled={isCurrentMonth}
                     onClick={() =>
                       setViewMonth((prev) => shiftMonth(prev.year, prev.month, 1))
                     }
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-text-muted transition-colors hover:bg-surface hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer disabled:pointer-events-none disabled:opacity-40"
                   >
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                  </Button>
+                  </button>
                 </div>
               </div>
             </CardHeader>
@@ -190,16 +189,14 @@ export function HistoryCalendarPage() {
                 <Skeleton className="h-80 w-full" />
               ) : (
                 <>
-                  {/* Weekday header row */}
                   <div className="grid grid-cols-7 gap-1 text-center" aria-hidden="true">
                     {WEEKDAY_HEADERS.map((day) => (
-                      <div key={day} className="py-1.5 text-xs font-medium text-text-muted">
+                      <div key={day} className="py-1 text-xs font-medium text-text-muted">
                         {day}
                       </div>
                     ))}
                   </div>
 
-                  {/* Calendar day cells */}
                   <div
                     className="grid grid-cols-7 gap-1 sm:gap-1.5"
                     role="group"
@@ -232,15 +229,15 @@ export function HistoryCalendarPage() {
                           aria-pressed={isSelected}
                           onClick={() => handleSelectCell(date)}
                           className={cn(
-                            'flex min-h-[54px] flex-col items-center justify-between rounded-[var(--radius-control)] border p-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring sm:min-h-[64px] sm:p-2',
+                            'flex min-h-[54px] flex-col items-center justify-between rounded-[var(--radius-control)] border p-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring sm:min-h-[62px] sm:p-2',
                             future
-                              ? 'cursor-not-allowed border-transparent bg-surface-subtle/30 text-text-muted/60'
+                              ? 'cursor-not-allowed border-transparent bg-surface-subtle/35 text-text-muted/50'
                               : 'cursor-pointer',
                             !future &&
                               !isSelected &&
                               (inMonth
-                                ? 'border-border bg-surface hover:bg-surface-subtle'
-                                : 'border-border/70 bg-surface-subtle/70 hover:bg-surface-subtle'),
+                                ? 'border-border bg-surface hover:bg-surface-subtle/70'
+                                : 'border-border/60 bg-surface-subtle/50 hover:bg-surface-subtle'),
                             isSelected &&
                               'border-primary bg-primary-subtle/55 ring-1 ring-primary',
                           )}
@@ -262,7 +259,6 @@ export function HistoryCalendarPage() {
                             {formatHumanDate(date, { month: 'long', year: 'numeric' })}: {statusLabel}
                           </span>
 
-                          {/* Distinct completion/state indicator */}
                           {!future && s && s.loggedCount > 0 ? (
                             <span
                               aria-hidden="true"
@@ -291,18 +287,17 @@ export function HistoryCalendarPage() {
                 </>
               )}
 
-              {/* Explicit non-punitive legend */}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-xs text-text-muted">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-xs bg-primary" aria-hidden="true" />
-                  All eligible prayed
+                  All prayed
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span
                     className="h-2.5 w-2.5 rounded-xs border border-primary/30 bg-primary-subtle"
                     aria-hidden="true"
                   />
-                  Partially prayed
+                  Partial
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span
@@ -323,28 +318,14 @@ export function HistoryCalendarPage() {
                     className="h-2.5 w-2.5 rounded-xs border border-border bg-surface"
                     aria-hidden="true"
                   />
-                  Unlogged (neutral)
+                  Unlogged
                 </span>
               </div>
             </CardContent>
           </Card>
 
-          {/* Selected Date Detail & Historical Editor */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-card)] border border-border bg-surface px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-xs text-text-muted">Selected date</p>
-                <p className="truncate text-sm font-semibold text-text">
-                  {formatHumanDate(activeDate)}
-                </p>
-              </div>
-              {activeDate === today ? (
-                <Badge variant="completed">Today</Badge>
-              ) : (
-                <Badge variant="neutral">Editable history</Badge>
-              )}
-            </div>
-
+          {/* Selected Date Editor (unified header, no detached card above) */}
+          <div className="lg:col-span-5">
             <PrayerDayEditor
               localDate={activeDate}
               summary={selectedSummary}
@@ -352,6 +333,13 @@ export function HistoryCalendarPage() {
               pendingPrayer={pendingPrayer}
               onChangeStatus={handleChangeStatus}
               compact
+              dateHeading={formatHumanDate(activeDate, {
+                weekday: 'short',
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+              dateBadge={activeDate === today ? 'Today' : 'Editable'}
             />
           </div>
         </div>
@@ -359,4 +347,3 @@ export function HistoryCalendarPage() {
     </AppShell>
   )
 }
-

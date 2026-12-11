@@ -1,4 +1,4 @@
-import { AlertCircle, Inbox, RefreshCw } from 'lucide-react'
+import { AlertCircle, RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
@@ -15,15 +15,17 @@ export function EmptyState({ title, description, action, icon, className }: Empt
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed border-border bg-surface px-6 py-10 text-center',
+        'flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed border-border bg-surface px-6 py-9 text-center',
         className,
       )}
     >
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-surface-subtle text-text-muted">
-        {icon ?? <Inbox className="h-5 w-5" aria-hidden="true" />}
-      </div>
+      {icon ? (
+        <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] bg-surface-subtle text-text-muted">
+          {icon}
+        </div>
+      ) : null}
       <h3 className="text-sm font-semibold text-text">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-text-muted">{description}</p>
+      <p className="mt-1 max-w-sm text-sm leading-relaxed text-text-muted">{description}</p>
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   )
@@ -37,7 +39,7 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({
-  title = 'Unable to load this section',
+  title = "Couldn't load this section",
   description,
   onRetry,
   className,
@@ -51,7 +53,7 @@ export function ErrorState({
       )}
     >
       <div className="flex items-start gap-3">
-        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-danger-text" aria-hidden="true" />
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger-text" aria-hidden="true" />
         <div className="space-y-0.5">
           <h3 className="text-sm font-semibold text-text">{title}</h3>
           <p className="text-sm text-text-muted">{description}</p>
@@ -66,4 +68,3 @@ export function ErrorState({
     </div>
   )
 }
-

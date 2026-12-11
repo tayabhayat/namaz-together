@@ -157,7 +157,7 @@ export function ProfileSettingsPage() {
         madhab,
       })
       await qc.invalidateQueries({ queryKey: ['my-settings'] })
-      toast.success('Prayer settings saved')
+      toast.success('Prayer defaults saved')
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
     } finally {
@@ -173,7 +173,7 @@ export function ProfileSettingsPage() {
       confirmNewPassword,
     })
     if (!parsed.success) {
-      toast.error(parsed.error.issues[0]?.message ?? 'Please check your password entries.')
+      toast.error(parsed.error.issues[0]?.message ?? 'Check your password entries.')
       return
     }
     setPasswordSaving(true)
@@ -182,9 +182,9 @@ export function ProfileSettingsPage() {
       setCurrentPassword('')
       setNewPassword('')
       setConfirmNewPassword('')
-      toast.success('Password updated successfully')
+      toast.success('Password updated')
     } catch (err) {
-      toast.error(toSafeErrorMessage(err, 'Unable to change password.'))
+      toast.error(toSafeErrorMessage(err, "Couldn't change password."))
     } finally {
       setPasswordSaving(false)
     }
@@ -201,7 +201,7 @@ export function ProfileSettingsPage() {
       await qc.invalidateQueries({ queryKey: ['my-profile'] })
       await qc.invalidateQueries({ queryKey: ['my-avatar-url'] })
       toast.success('Profile picture updated', {
-        description: 'Stored privately with EXIF/GPS metadata removed.',
+        description: 'Stored privately with camera metadata removed.',
       })
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
@@ -267,7 +267,7 @@ export function ProfileSettingsPage() {
       a.download = `namaz-together-export.${ext}`
       a.click()
       URL.revokeObjectURL(url)
-      toast.success(`Personal data exported as ${ext.toUpperCase()}`)
+      toast.success(`Exported ${ext.toUpperCase()} file`)
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
     } finally {
@@ -287,7 +287,6 @@ export function ProfileSettingsPage() {
         body: { confirmText: 'DELETE', deleteOwnedCircles },
       })
 
-      // If Edge Function runtime is not running locally, fall back safely to RPC cleanup
       if (fnErr) {
         const { error: rpcErr } = await supabase.rpc('request_account_deletion', {
           p_delete_owned_circles: deleteOwnedCircles,
@@ -297,7 +296,7 @@ export function ProfileSettingsPage() {
 
       clearSensitiveCaches()
       await signOut()
-      toast.success('Your account data has been removed and access revoked.')
+      toast.success('Your account and data have been removed.')
       navigate('/login', { replace: true })
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
@@ -312,17 +311,25 @@ export function ProfileSettingsPage() {
   return (
     <AppShell
       title="Profile & Settings"
-      subtitle="Manage your profile, private avatar, and prayer calculation defaults"
+      subtitle="Manage your profile, prayer defaults, password, and account data."
     >
       <div className="space-y-6">
-        <div className="flex flex-wrap gap-2">
-          <Button asChild size="sm" variant="primary">
-            <Link to="/settings">Profile &amp; Prayer Defaults</Link>
-          </Button>
-          <Button asChild size="sm" variant="outline">
-            <Link to="/settings/privacy">Privacy &amp; Sharing</Link>
-          </Button>
-        </div>
+        {/* Clean underlined section navigation */}
+        <nav aria-label="Settings sections" className="flex gap-6 border-b border-border">
+          <Link
+            to="/settings"
+            aria-current="page"
+            className="border-b-2 border-primary pb-2.5 text-sm font-medium text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
+          >
+            Profile &amp; Prayer Defaults
+          </Link>
+          <Link
+            to="/settings/privacy"
+            className="border-b-2 border-transparent pb-2.5 text-sm font-medium text-text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
+          >
+            Privacy &amp; Sharing
+          </Link>
+        </nav>
 
         {isLoading ? (
           <div className="space-y-4">
@@ -331,20 +338,20 @@ export function ProfileSettingsPage() {
           </div>
         ) : hasError ? (
           <ErrorState
-            description="Could not load your account settings."
+            description="Couldn't load your account settings."
             onRetry={() => {
               void profileQuery.refetch()
               void settingsQuery.refetch()
             }}
           />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
             {/* Profile & Private Avatar */}
             <Card>
               <CardHeader>
-                <CardTitle>Profile &amp; Private Avatar</CardTitle>
-                <CardDescription>
-                  Avatars are re-encoded to WebP (stripping EXIF/GPS metadata) and stored privately.
+                <CardTitle>Profile</CardTitle>
+                <CardDescription className="text-xs">
+                  Photos are converted to WebP with EXIF/GPS metadata removed and stored privately.
                 </CardDescription>
               </CardHeader>
               <form onSubmit={handleSaveProfile} noValidate>
@@ -406,7 +413,7 @@ export function ProfileSettingsPage() {
                   <FormField
                     id="settings-username"
                     label="Username"
-                    hint="Unique, lowercase, 3–30 characters."
+                    hint="3–30 lowercase letters, numbers, or underscores."
                     required
                   >
                     <Input
@@ -428,8 +435,8 @@ export function ProfileSettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Prayer Calculation Defaults</CardTitle>
-                <CardDescription>
-                  Used for local Adhan JS estimates. Changing timezone never rewrites past logs.
+                <CardDescription className="text-xs">
+                  Used for local prayer time estimates. Changing timezone never alters past logs.
                 </CardDescription>
               </CardHeader>
               <form onSubmit={handleSaveSettings} noValidate>
@@ -437,7 +444,7 @@ export function ProfileSettingsPage() {
                   <FormField
                     id="settings-city"
                     label="City"
-                    hint="City-level only; never shared with other members."
+                    hint="City-level only, never shared with other members."
                     required
                   >
                     <Input
@@ -502,22 +509,22 @@ export function ProfileSettingsPage() {
               </form>
             </Card>
 
-            {/* Account Password (reauthenticated change; automated email reset disabled in initial release) */}
+            {/* Change Password */}
             <Card className="lg:col-span-2">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <CardTitle>Change Password</CardTitle>
-                    <CardDescription>
-                      Re-enter your current password to set a new one. Automated email password
-                      recovery is not enabled in the initial release.
+                    <CardDescription className="text-xs">
+                      Confirm your current password to set a new one. Email password recovery
+                      isn&apos;t enabled in this release.
                     </CardDescription>
                   </div>
                   <button
                     type="button"
                     aria-pressed={showPasswords}
                     onClick={() => setShowPasswords((prev) => !prev)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] border border-border bg-surface-subtle px-3 text-xs font-medium text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border border-border bg-surface-subtle px-3 text-xs font-medium text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
                   >
                     {showPasswords ? (
                       <>
@@ -577,13 +584,13 @@ export function ProfileSettingsPage() {
               </form>
             </Card>
 
-            {/* Personal Data Export (P34) & Verified Account Deletion (P35) */}
+            {/* Personal Data Export & Account Deletion */}
             <Card className="lg:col-span-2">
               <CardHeader>
                 <CardTitle>Data Export &amp; Account Deletion</CardTitle>
-                <CardDescription>
-                  Download a portable copy of your own prayer logs and Qaza records, or permanently
-                  delete your account.
+                <CardDescription className="text-xs">
+                  Download a copy of your prayer logs and Qaza records, or permanently delete your
+                  account.
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-wrap items-center justify-between gap-4">
@@ -621,16 +628,16 @@ export function ProfileSettingsPage() {
                     <DialogHeader>
                       <DialogTitle>Permanently delete your account?</DialogTitle>
                       <DialogDescription>
-                        This immediately revokes access and deletes your profile, prayer logs, Qaza
-                        records, memberships, relationships, private avatar, and login identity.
-                        This action cannot be undone.
+                        This revokes access right away and deletes your profile, prayer logs, Qaza
+                        records, memberships, relationships, avatar, and login. This can&apos;t be
+                        undone.
                       </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4">
                       <div className="flex items-start justify-between gap-3 rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3">
                         <label htmlFor="delete-owned-circles" className="text-xs text-text-muted">
-                          If I own any shared circles, delete those circles instead of transferring
-                          ownership first.
+                          If I own any shared circles, delete them instead of transferring ownership
+                          first.
                         </label>
                         <Switch
                           id="delete-owned-circles"
@@ -674,4 +681,3 @@ export function ProfileSettingsPage() {
     </AppShell>
   )
 }
-

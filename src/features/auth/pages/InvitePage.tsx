@@ -163,7 +163,7 @@ export function InvitePage() {
                 onClick={handleOpenJoin}
                 disabled={isSubmitting}
               >
-                Open registration is enabled — Join without a code
+                Join without an invite code
               </Button>
             ) : null}
           </CardContent>

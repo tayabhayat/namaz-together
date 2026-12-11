@@ -51,7 +51,7 @@ export function ChallengesPage() {
       setTitle('')
       setDescription('')
       await qc.invalidateQueries({ queryKey: ['challenges'] })
-      toast.success('Consistency challenge created')
+      toast.success('Challenge created')
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
     } finally {
@@ -80,102 +80,61 @@ export function ChallengesPage() {
   return (
     <AppShell
       title="Consistency Challenges"
-      subtitle="Optional, non-competitive personal milestones — no rankings or public scores"
+      subtitle="Optional milestones over a chosen date range. No rankings or public scores."
     >
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Start a Personal or Community Challenge</CardTitle>
-            <CardDescription>
-              Encourage steady habits over a chosen date range. Personal counts stay private.
-            </CardDescription>
-          </CardHeader>
-          <form onSubmit={handleCreate} noValidate>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <FormField id="ch-title" label="Challenge title" required>
-                <Input
-                  id="ch-title"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. 30 Days of Fajr Consistency"
-                  maxLength={100}
-                />
-              </FormField>
-              <FormField id="ch-desc" label="Description (optional)">
-                <Input
-                  id="ch-desc"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Gentle personal commitment"
-                  maxLength={400}
-                />
-              </FormField>
-              <FormField id="ch-start" label="Start date" required>
-                <Input
-                  id="ch-start"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                />
-              </FormField>
-              <FormField id="ch-end" label="End date" required>
-                <Input
-                  id="ch-end"
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                />
-              </FormField>
-            </CardContent>
-            <CardFooter className="justify-end">
-              <Button type="submit" size="sm" isLoading={creating}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Create challenge
-              </Button>
-            </CardFooter>
-          </form>
-        </Card>
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+        {/* Primary: Active Challenges List */}
+        <section aria-labelledby="challenges-list-heading" className="space-y-3 lg:col-span-7">
+          <h2 id="challenges-list-heading" className="text-sm font-semibold text-text">
+            Active Challenges
+          </h2>
 
-        {challengesQuery.isLoading ? (
-          <Skeleton className="h-40 w-full" />
-        ) : challengesQuery.isError ? (
-          <ErrorState
-            description="Could not load challenges."
-            onRetry={() => void challengesQuery.refetch()}
-          />
-        ) : (challengesQuery.data?.length ?? 0) === 0 ? (
-          <EmptyState
-            title="No consistency challenges yet"
-            description="Create an optional date-range challenge above to track your own steady progress."
-          />
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {challengesQuery.data?.map((ch) => (
-              <Card key={ch.id} className="flex flex-col justify-between">
-                <CardHeader>
-                  <div className="flex items-start justify-between gap-2">
-                    <CardTitle>{ch.title}</CardTitle>
-                    {ch.is_joined ? <Badge variant="completed">Joined</Badge> : null}
+          {challengesQuery.isLoading ? (
+            <Skeleton className="h-40 w-full" />
+          ) : challengesQuery.isError ? (
+            <ErrorState
+              description="Couldn't load challenges."
+              onRetry={() => void challengesQuery.refetch()}
+            />
+          ) : (challengesQuery.data?.length ?? 0) === 0 ? (
+            <EmptyState
+              title="No consistency challenges yet"
+              description="Create a date-range challenge on the right to track your own steady progress."
+            />
+          ) : (
+            <ul className="divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface">
+              {challengesQuery.data?.map((ch) => (
+                <li
+                  key={ch.id}
+                  className="flex flex-wrap items-start justify-between gap-4 p-4 sm:p-5"
+                >
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-[15px] font-semibold text-text">{ch.title}</h3>
+                      {ch.is_joined ? <Badge variant="completed">Joined</Badge> : null}
+                    </div>
+                    {ch.description ? (
+                      <p className="text-xs text-text-muted">{ch.description}</p>
+                    ) : null}
+                    <div className="flex flex-wrap items-center gap-3 pt-0.5 text-xs text-text-muted tabular-nums">
+                      <span className="inline-flex items-center gap-1">
+                        <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
+                        {ch.start_date} to {ch.end_date}
+                      </span>
+                      <span aria-hidden="true">&middot;</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                        {ch.participant_count}{' '}
+                        {ch.participant_count === 1 ? 'participant' : 'participants'}
+                      </span>
+                    </div>
+                    {ch.is_joined ? (
+                      <p className="pt-1 text-xs font-medium text-text tabular-nums">
+                        Your recorded prayers in range: {ch.my_prayed_count}
+                      </p>
+                    ) : null}
                   </div>
-                  {ch.description ? <CardDescription>{ch.description}</CardDescription> : null}
-                </CardHeader>
-                <CardContent className="space-y-2 text-xs text-text-muted">
-                  <p className="flex items-center gap-1.5 tabular-nums">
-                    <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
-                    {ch.start_date} to {ch.end_date}
-                  </p>
-                  <p className="flex items-center gap-1.5 tabular-nums">
-                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                    {ch.participant_count}{' '}
-                    {ch.participant_count === 1 ? 'participant' : 'participants'}
-                  </p>
-                  {ch.is_joined ? (
-                    <p className="pt-1 text-sm font-medium text-text tabular-nums">
-                      Your recorded prayers in range: {ch.my_prayed_count}
-                    </p>
-                  ) : null}
-                </CardContent>
-                <CardFooter className="justify-end">
+
                   <Button
                     type="button"
                     size="sm"
@@ -185,13 +144,68 @@ export function ChallengesPage() {
                   >
                     {ch.is_joined ? 'Leave' : 'Participate'}
                   </Button>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
-        )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* Secondary: Create Challenge Form */}
+        <Card className="lg:col-span-5">
+          <CardHeader>
+            <CardTitle>Start a Challenge</CardTitle>
+            <CardDescription className="text-xs">
+              Personal prayer counts stay private to each participant.
+            </CardDescription>
+          </CardHeader>
+          <form onSubmit={handleCreate} noValidate>
+            <CardContent className="space-y-4">
+              <FormField id="ch-title" label="Challenge title" required>
+                <Input
+                  id="ch-title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="30 Days of Fajr"
+                  maxLength={100}
+                />
+              </FormField>
+              <FormField id="ch-desc" label="Description (optional)">
+                <Input
+                  id="ch-desc"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Personal note or goal"
+                  maxLength={400}
+                />
+              </FormField>
+              <div className="grid grid-cols-2 gap-3">
+                <FormField id="ch-start" label="Start date" required>
+                  <Input
+                    id="ch-start"
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                  />
+                </FormField>
+                <FormField id="ch-end" label="End date" required>
+                  <Input
+                    id="ch-end"
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                  />
+                </FormField>
+              </div>
+            </CardContent>
+            <CardFooter className="justify-end">
+              <Button type="submit" size="sm" isLoading={creating}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Create challenge
+              </Button>
+            </CardFooter>
+          </form>
+        </Card>
       </div>
     </AppShell>
   )
 }
-

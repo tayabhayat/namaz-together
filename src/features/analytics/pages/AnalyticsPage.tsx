@@ -70,7 +70,6 @@ function buildTrendBuckets(points: readonly DailyTrendPoint[], range: RangeOptio
   }
 
   if (range === '90d') {
-    // Group into 7-day buckets for clean readability
     const buckets: TrendBucket[] = []
     for (let i = 0; i < points.length; i += 7) {
       const slice = points.slice(i, i + 7)
@@ -88,7 +87,6 @@ function buildTrendBuckets(points: readonly DailyTrendPoint[], range: RangeOptio
     return buckets
   }
 
-  // 365d -> aggregate by calendar month (YYYY-MM)
   const byMonth = new Map<string, { label: string; prayed: number; eligible: number }>()
   for (const pt of points) {
     const key = pt.localDate.slice(0, 7)
@@ -127,13 +125,11 @@ export function AnalyticsPage() {
 
   const [selectedRange, setSelectedRange] = useState<RangeOption>('30d')
 
-  // Single bounded 365-day query covers all 4 views + streaks + calendar heatmap with zero waterfalls
   const yearWindow = useMemo(() => getRollingRange(today, 365), [today])
   const logsQuery = usePrayerLogsRange(yearWindow.start, yearWindow.end)
   const logs = useMemo(() => logsQuery.data ?? [], [logsQuery.data])
 
   const activeRangeDays = RANGE_OPTIONS.find((r) => r.value === selectedRange)?.days ?? 30
-  // Include N closed days + today so weekly (7d) evaluates 7 full elapsed days cleanly
   const periodStart = useMemo(() => addDays(today, -activeRangeDays), [today, activeRangeDays])
 
   const periodStats = useMemo(
@@ -148,18 +144,18 @@ export function AnalyticsPage() {
     [periodStats.dailyPoints, selectedRange],
   )
 
-  // Last 112 days (16 weeks) for crisp calendar heatmap
   const heatmapPoints = useMemo(() => {
     const start = addDays(today, -111)
     return computePeriodAnalytics(logs, start, today, today).dailyPoints
   }, [logs, today])
 
   const hasAnyLogs = logs.length > 0
+  const isDailyChart = selectedRange === '7d' || selectedRange === '30d'
 
   return (
     <AppShell
       title="Personal Analytics"
-      subtitle={`Private consistency, streaks, and logging coverage (${timeZone})`}
+      subtitle={`Consistency, streaks, and logging coverage (${timeZone})`}
     >
       <div className="space-y-6">
         {/* Range Selector Toolbar */}
@@ -167,7 +163,7 @@ export function AnalyticsPage() {
           <div
             role="group"
             aria-label="Analytics date range"
-            className="inline-flex flex-wrap gap-1.5 rounded-[var(--radius-card)] border border-border bg-surface p-1"
+            className="inline-flex flex-wrap gap-1 rounded-[var(--radius-control)] border border-border bg-surface p-1"
           >
             {RANGE_OPTIONS.map((opt) => {
               const active = selectedRange === opt.value
@@ -178,7 +174,7 @@ export function AnalyticsPage() {
                   aria-pressed={active}
                   onClick={() => setSelectedRange(opt.value)}
                   className={cn(
-                    'min-h-9 rounded-[6px] px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
+                    'min-h-8 rounded-[6px] px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
                     active
                       ? 'bg-primary text-primary-foreground'
                       : 'text-text-muted hover:bg-surface-subtle hover:text-text',
@@ -191,14 +187,14 @@ export function AnalyticsPage() {
           </div>
 
           <p className="text-xs text-text-muted">
-            Historical percentages exclude today until your local day closes.
+            Today is excluded from percentages until your local day ends.
           </p>
         </div>
 
         {logsQuery.isError ? (
           <ErrorState
-            title="Could not load analytics data"
-            description="Your prayer records could not be retrieved right now. Please retry."
+            title="Couldn't load analytics"
+            description="Your prayer records couldn't be loaded right now. Try again."
             onRetry={() => void logsQuery.refetch()}
           />
         ) : logsQuery.isLoading ? (
@@ -209,28 +205,28 @@ export function AnalyticsPage() {
         ) : !hasAnyLogs ? (
           <EmptyState
             title="No prayer records yet"
-            description="Once you record prayers on your dashboard or history calendar, your personal trends, streaks, and heatmap will appear here."
+            description="Log prayers from your dashboard or calendar to see your trends, streaks, and activity map."
             action={
               <Button asChild size="sm">
                 <Link to="/">
                   <CalendarDays className="h-4 w-4" aria-hidden="true" />
-                  Go to Daily Tracker
+                  Go to Dashboard
                 </Link>
               </Button>
             }
           />
         ) : (
           <>
-            {/* Unified Hairline Summary Strip (restrained, non-repetitive layout) */}
+            {/* Unified Hairline Summary Strip */}
             <section
               aria-label="Key consistency metrics"
-              className="grid grid-cols-2 divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface shadow-[var(--shadow-sm)] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
+              className="grid grid-cols-2 divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface sm:grid-cols-4 sm:divide-x sm:divide-y-0"
             >
               <div className="p-4 sm:p-5">
                 <p className="text-xs text-text-muted">Consistency (closed days)</p>
                 <p
                   data-testid="analytics-consistency"
-                  className="mt-1 tabular-nums text-2xl font-semibold text-text"
+                  className="mt-1 tabular-nums text-2xl font-semibold tracking-tight text-text"
                 >
                   {formatPercentDisplay(periodStats.consistencyPercent)}
                 </p>
@@ -243,7 +239,7 @@ export function AnalyticsPage() {
                 <p className="text-xs text-text-muted">Logging coverage</p>
                 <p
                   data-testid="analytics-coverage"
-                  className="mt-1 tabular-nums text-2xl font-semibold text-text"
+                  className="mt-1 tabular-nums text-2xl font-semibold tracking-tight text-text"
                 >
                   {formatPercentDisplay(periodStats.loggingCoveragePercent)}
                 </p>
@@ -254,24 +250,24 @@ export function AnalyticsPage() {
 
               <div className="p-4 sm:p-5">
                 <p className="text-xs text-text-muted">Current streak</p>
-                <p className="mt-1 tabular-nums text-2xl font-semibold text-text">
+                <p className="mt-1 tabular-nums text-2xl font-semibold tracking-tight text-text">
                   {streaks.currentStreak}{' '}
                   <span className="text-xs font-normal text-text-muted">
                     {streaks.currentStreak === 1 ? 'day' : 'days'}
                   </span>
                 </p>
-                <p className="mt-0.5 text-xs text-text-muted">Fully excused days neutral</p>
+                <p className="mt-0.5 text-xs text-text-muted">Excused days neutral</p>
               </div>
 
               <div className="p-4 sm:p-5">
                 <p className="text-xs text-text-muted">Longest streak</p>
-                <p className="mt-1 tabular-nums text-2xl font-semibold text-text">
+                <p className="mt-1 tabular-nums text-2xl font-semibold tracking-tight text-text">
                   {streaks.longestStreak}{' '}
                   <span className="text-xs font-normal text-text-muted">
                     {streaks.longestStreak === 1 ? 'day' : 'days'}
                   </span>
                 </p>
-                <p className="mt-0.5 text-xs text-text-muted">Within last 365 days</p>
+                <p className="mt-0.5 text-xs text-text-muted">Last 365 days</p>
               </div>
             </section>
 
@@ -280,10 +276,12 @@ export function AnalyticsPage() {
               <Card className="lg:col-span-7">
                 <CardHeader>
                   <CardTitle>Prayer Completion Trend</CardTitle>
-                  <CardDescription>
-                    Prayers marked completed across the selected{' '}
-                    {RANGE_OPTIONS.find((r) => r.value === selectedRange)?.label.toLowerCase()}{' '}
-                    window.
+                  <CardDescription className="text-xs">
+                    {isDailyChart
+                      ? 'Prayers recorded per day (up to 5).'
+                      : selectedRange === '90d'
+                        ? 'Prayers recorded per 7-day block.'
+                        : 'Prayers recorded per calendar month.'}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -295,10 +293,10 @@ export function AnalyticsPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart
                         data={trendBuckets}
-                        margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+                        margin={{ top: 8, right: 8, left: -24, bottom: 0 }}
                       >
                         <CartesianGrid
-                          strokeDasharray="3 3"
+                          strokeDasharray="2 4"
                           vertical={false}
                           stroke="var(--border)"
                         />
@@ -311,11 +309,14 @@ export function AnalyticsPage() {
                         />
                         <YAxis
                           allowDecimals={false}
+                          domain={isDailyChart ? [0, 5] : [0, 'auto']}
+                          ticks={isDailyChart ? [0, 1, 2, 3, 4, 5] : undefined}
                           tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
                           axisLine={false}
                           tickLine={false}
                         />
                         <Tooltip
+                          cursor={{ fill: 'var(--surface-subtle)', opacity: 0.6 }}
                           contentStyle={{
                             backgroundColor: 'var(--surface)',
                             borderColor: 'var(--border)',
@@ -328,31 +329,32 @@ export function AnalyticsPage() {
                           dataKey="prayed"
                           name="Prayed"
                           fill="var(--primary)"
-                          radius={[4, 4, 0, 0]}
-                          maxBarSize={28}
+                          radius={[3, 3, 0, 0]}
+                          maxBarSize={24}
+                          isAnimationActive={false}
                         />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
 
-                  <p className="text-xs text-text-muted">
-                    Summary: {periodStats.totalPrayed} prayed, {periodStats.totalMissed} missed,{' '}
+                  <p className="text-xs text-text-muted tabular-nums">
+                    {periodStats.totalPrayed} prayed, {periodStats.totalMissed} missed,{' '}
                     {periodStats.totalExcused} excused, and {periodStats.totalUnlogged} unlogged
-                    across {periodStats.elapsedDayCount} closed days.
+                    over {periodStats.elapsedDayCount} closed days.
                   </p>
                 </CardContent>
               </Card>
 
               <Card className="lg:col-span-5">
                 <CardHeader>
-                  <CardTitle>Individual Prayer Consistency</CardTitle>
-                  <CardDescription>
-                    Completion percentage per prayer across closed days (excused excluded).
+                  <CardTitle>By Prayer</CardTitle>
+                  <CardDescription className="text-xs">
+                    Closed days only. Excused prayers are excluded from the rate.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div
-                    className="h-44 w-full"
+                    className="h-40 w-full"
                     role="img"
                     aria-label="Bar chart of completion percentage for Fajr, Dhuhr, Asr, Maghrib, and Isha."
                   >
@@ -362,10 +364,10 @@ export function AnalyticsPage() {
                           name: p.label,
                           consistency: p.consistencyPercent ?? 0,
                         }))}
-                        margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+                        margin={{ top: 8, right: 8, left: -24, bottom: 0 }}
                       >
                         <CartesianGrid
-                          strokeDasharray="3 3"
+                          strokeDasharray="2 4"
                           vertical={false}
                           stroke="var(--border)"
                         />
@@ -377,11 +379,13 @@ export function AnalyticsPage() {
                         />
                         <YAxis
                           domain={[0, 100]}
+                          ticks={[0, 25, 50, 75, 100]}
                           tick={{ fill: 'var(--text-muted)', fontSize: 11 }}
                           axisLine={false}
                           tickLine={false}
                         />
                         <Tooltip
+                          cursor={{ fill: 'var(--surface-subtle)', opacity: 0.6 }}
                           formatter={(val) => [`${String(val)}%`, 'Consistency']}
                           contentStyle={{
                             backgroundColor: 'var(--surface)',
@@ -395,14 +399,14 @@ export function AnalyticsPage() {
                           dataKey="consistency"
                           name="Consistency %"
                           fill="var(--primary)"
-                          radius={[4, 4, 0, 0]}
-                          maxBarSize={32}
+                          radius={[3, 3, 0, 0]}
+                          maxBarSize={28}
+                          isAnimationActive={false}
                         />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
 
-                  {/* Accessible tabular equivalent for screen readers & detail inspection */}
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -438,9 +442,9 @@ export function AnalyticsPage() {
             {/* 16-Week Calendar Activity Heatmap */}
             <Card>
               <CardHeader>
-                <CardTitle>16-Week Activity Heatmap</CardTitle>
-                <CardDescription>
-                  Each square represents one local calendar day over the last 112 days.
+                <CardTitle>16-Week Activity Map</CardTitle>
+                <CardDescription className="text-xs">
+                  One square per local day across the last 112 days.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -481,7 +485,7 @@ export function AnalyticsPage() {
                       className="h-3 w-3 rounded-[2px] border border-border bg-surface-subtle"
                       aria-hidden="true"
                     />
-                    0 prayed / unlogged
+                    0 / unlogged
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span
@@ -502,7 +506,7 @@ export function AnalyticsPage() {
                       className="h-3 w-3 rounded-[2px] border border-primary bg-primary"
                       aria-hidden="true"
                     />
-                    All eligible prayed
+                    All prayed
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span
@@ -520,4 +524,3 @@ export function AnalyticsPage() {
     </AppShell>
   )
 }
-

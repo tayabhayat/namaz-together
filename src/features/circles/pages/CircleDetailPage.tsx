@@ -6,7 +6,6 @@ import { toast } from 'sonner'
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Dialog,
   DialogClose,
@@ -87,7 +86,7 @@ export function CircleDetailPage() {
       const res = await issueCircleInvite(detail.id, 168)
       setIssuedToken(res.token)
       await qc.invalidateQueries({ queryKey: ['circle-invites', circleId] })
-      toast.success('Single-use circle invite created (expires in 7 days)')
+      toast.success('Single-use invite created (expires in 7 days)')
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
     } finally {
@@ -163,7 +162,7 @@ export function CircleDetailPage() {
   return (
     <AppShell
       title={detail ? detail.name : 'Private Circle'}
-      subtitle={detail?.description || 'Consent-based circle progress (alphabetic, never ranked)'}
+      subtitle={detail?.description || 'Members listed alphabetically, never ranked.'}
     >
       <div className="space-y-6">
         <Button asChild variant="ghost" size="sm">
@@ -178,7 +177,7 @@ export function CircleDetailPage() {
         ) : detailQuery.isError || !detail ? (
           <EmptyState
             title="Circle unavailable"
-            description="You are not a member of this private circle, or it no longer exists."
+            description="You aren't a member of this circle, or it no longer exists."
             action={
               <Button asChild variant="outline" size="sm">
                 <Link to="/circles">Return to Circles</Link>
@@ -186,240 +185,239 @@ export function CircleDetailPage() {
             }
           />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-12">
-            {/* Members & Consent Progress */}
-            <div className="lg:col-span-8 space-y-4">
-              <Card>
-                <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
-                  <div className="space-y-0.5">
-                    <label htmlFor="circle-share-switch" className="text-sm font-medium text-text">
-                      Share my opted-in progress in this circle
-                    </label>
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+            {/* Members & Circle Sharing in one unified panel */}
+            <section
+              aria-label="Circle members and sharing"
+              className="divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface lg:col-span-8"
+            >
+              {/* Sharing Toggle Row — cleanly aligned right, never wraps awkwardly */}
+              <div className="flex items-start justify-between gap-4 p-5">
+                <div className="min-w-0 space-y-0.5">
+                  <label htmlFor="circle-share-switch" className="text-sm font-medium text-text">
+                    Share my opted-in progress in this circle
+                  </label>
+                  <p className="text-xs leading-relaxed text-text-muted">
+                    Works alongside your{' '}
+                    <Link
+                      to="/settings/privacy"
+                      className="text-primary-text underline underline-offset-2"
+                    >
+                      personal sharing settings
+                    </Link>
+                    . Joining a circle never overrides your privacy choices.
+                  </p>
+                </div>
+                <Switch
+                  id="circle-share-switch"
+                  checked={detail.my_share_progress}
+                  disabled={busy}
+                  onCheckedChange={(checked) => void handleToggleSharing(checked)}
+                />
+              </div>
+
+              {/* Member Roster */}
+              {detail.members.map((member) => (
+                <div key={member.username} className="space-y-3 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <MemberAvatar
+                        avatarPath={member.avatar_path}
+                        displayName={member.display_name}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            to={`/u/${encodeURIComponent(member.username)}`}
+                            className="truncate text-sm font-semibold text-text hover:underline"
+                          >
+                            {member.display_name}
+                          </Link>
+                          <Badge variant={member.role === 'owner' ? 'completed' : 'neutral'}>
+                            {member.role}
+                          </Badge>
+                          {member.is_self ? <Badge variant="neutral">You</Badge> : null}
+                        </div>
+                        <p className="text-xs text-text-muted">@{member.username}</p>
+                      </div>
+                    </div>
+
+                    {isOwner && !member.is_self ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void handleTransferOwnership(member.username)}
+                        >
+                          Make owner
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => void handleRemoveOrLeave(member.username)}
+                        >
+                          <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
+                          Remove
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {member.circle_sharing_enabled ? (
+                    <SharedProgressView progress={member.shared_progress} compact />
+                  ) : (
                     <p className="text-xs text-text-muted">
-                      Works strictly alongside your{' '}
-                      <Link to="/settings/privacy" className="text-primary-text underline">
-                        personal sharing categories
-                      </Link>
-                      . Circle membership never overrides your personal privacy settings.
+                      Circle sharing is turned off for this member.
+                    </p>
+                  )}
+                </div>
+              ))}
+            </section>
+
+            {/* Right Sidebar: Invitations & Actions in one unified surface */}
+            <aside className="divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface lg:col-span-4">
+              {isOwner ? (
+                <div className="p-5 space-y-3">
+                  <div className="space-y-0.5">
+                    <h2 className="text-[15px] font-semibold tracking-tight text-text">
+                      Circle Invitations
+                    </h2>
+                    <p className="text-xs text-text-muted">
+                      Single-use invite links expire after 7 days.
                     </p>
                   </div>
-                  <Switch
-                    id="circle-share-switch"
-                    checked={detail.my_share_progress}
-                    disabled={busy}
-                    onCheckedChange={(checked) => void handleToggleSharing(checked)}
-                  />
-                </CardContent>
-              </Card>
 
-              <div className="space-y-3">
-                {detail.members.map((member) => (
-                  <Card key={member.username}>
-                    <CardContent className="space-y-3 p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <MemberAvatar
-                            avatarPath={member.avatar_path}
-                            displayName={member.display_name}
-                            size="sm"
-                          />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <Link
-                                to={`/u/${encodeURIComponent(member.username)}`}
-                                className="truncate text-sm font-semibold text-text hover:underline"
-                              >
-                                {member.display_name}
-                              </Link>
-                              <Badge variant={member.role === 'owner' ? 'completed' : 'neutral'}>
-                                {member.role}
-                              </Badge>
-                              {member.is_self ? <Badge variant="neutral">You</Badge> : null}
-                            </div>
-                            <p className="text-xs text-text-muted">@{member.username}</p>
-                          </div>
-                        </div>
-
-                        {isOwner && !member.is_self ? (
-                          <div className="flex flex-wrap gap-1.5">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => void handleTransferOwnership(member.username)}
-                            >
-                              Make owner
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={busy}
-                              onClick={() => void handleRemoveOrLeave(member.username)}
-                            >
-                              <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
-                              Remove
-                            </Button>
-                          </div>
-                        ) : null}
-                      </div>
-
-                      {member.circle_sharing_enabled ? (
-                        <SharedProgressView progress={member.shared_progress} compact />
-                      ) : (
-                        <p className="text-xs text-text-muted">
-                          Circle sharing not enabled by this member.
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-
-            {/* Right Sidebar: Invitations & Circle Management */}
-            <aside className="lg:col-span-4 space-y-4">
-              {isOwner ? (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Circle Invitations</CardTitle>
-                    <CardDescription>
-                      Generate single-use expiring invite links (hashes stored server-side).
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="w-full"
-                      isLoading={busy}
-                      onClick={() => void handleIssueInvite()}
-                    >
-                      <KeyRound className="h-4 w-4" aria-hidden="true" />
-                      Generate single-use invite
-                    </Button>
-
-                    {inviteUrl ? (
-                      <div className="rounded-[var(--radius-control)] border border-primary/30 bg-primary-subtle/50 p-3 space-y-2 text-xs">
-                        <p className="font-medium text-text">
-                          Share this link once (not shown again):
-                        </p>
-                        <code className="block break-all rounded bg-surface p-2 text-[11px] text-text">
-                          {inviteUrl}
-                        </code>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="w-full"
-                          onClick={() => {
-                            void navigator.clipboard?.writeText(inviteUrl)
-                            toast.success('Invite link copied')
-                          }}
-                        >
-                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                          Copy link
-                        </Button>
-                      </div>
-                    ) : null}
-
-                    {(invitesQuery.data?.length ?? 0) > 0 ? (
-                      <ul className="divide-y divide-border text-xs">
-                        {invitesQuery.data?.slice(0, 6).map((inv) => {
-                          const active = !inv.used_at && !inv.revoked_at
-                          return (
-                            <li
-                              key={inv.id}
-                              className="flex items-center justify-between gap-2 py-2"
-                            >
-                              <span className="text-text-muted">
-                                {inv.used_at
-                                  ? 'Redeemed'
-                                  : inv.revoked_at
-                                    ? 'Revoked'
-                                    : `Expires ${inv.expires_at.slice(0, 10)}`}
-                              </span>
-                              {active ? (
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  disabled={busy}
-                                  onClick={() => void handleRevokeInvite(inv.id)}
-                                >
-                                  Revoke
-                                </Button>
-                              ) : null}
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    ) : null}
-                  </CardContent>
-                </Card>
-              ) : null}
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Membership Actions</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
                   <Button
                     type="button"
-                    variant="outline"
                     size="sm"
                     className="w-full"
-                    disabled={busy}
-                    onClick={() => void handleRemoveOrLeave()}
+                    isLoading={busy}
+                    onClick={() => void handleIssueInvite()}
                   >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                    Leave circle
+                    <KeyRound className="h-4 w-4" aria-hidden="true" />
+                    Generate single-use invite
                   </Button>
 
-                  {isOwner ? (
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="danger"
-                          size="sm"
-                          className="w-full"
-                          disabled={busy}
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          Delete circle
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>Delete &ldquo;{detail.name}&rdquo;?</DialogTitle>
-                          <DialogDescription>
-                            This permanently deletes the circle and removes all memberships and
-                            invitations. Individual prayer records are never affected.
-                          </DialogDescription>
-                        </DialogHeader>
-                        <DialogFooter>
-                          <DialogClose asChild>
-                            <Button type="button" variant="secondary">
-                              Cancel
-                            </Button>
-                          </DialogClose>
-                          <DialogClose asChild>
-                            <Button
-                              type="button"
-                              variant="danger"
-                              onClick={() => void handleDeleteCircle()}
-                            >
-                              Delete circle
-                            </Button>
-                          </DialogClose>
-                        </DialogFooter>
-                      </DialogContent>
-                    </Dialog>
+                  {inviteUrl ? (
+                    <div className="rounded-[var(--radius-control)] border border-primary/30 bg-primary-subtle/50 p-3 space-y-2 text-xs">
+                      <p className="font-medium text-text">
+                        Copy and share now (shown once):
+                      </p>
+                      <code className="block break-all rounded bg-surface p-2 text-[11px] text-text">
+                        {inviteUrl}
+                      </code>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(inviteUrl)
+                          toast.success('Invite link copied')
+                        }}
+                      >
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                        Copy link
+                      </Button>
+                    </div>
                   ) : null}
-                </CardContent>
-              </Card>
+
+                  {(invitesQuery.data?.length ?? 0) > 0 ? (
+                    <ul className="divide-y divide-border pt-1 text-xs">
+                      {invitesQuery.data?.slice(0, 6).map((inv) => {
+                        const active = !inv.used_at && !inv.revoked_at
+                        return (
+                          <li
+                            key={inv.id}
+                            className="flex items-center justify-between gap-2 py-2"
+                          >
+                            <span className="tabular-nums text-text-muted">
+                              {inv.used_at
+                                ? 'Redeemed'
+                                : inv.revoked_at
+                                  ? 'Revoked'
+                                  : `Expires ${inv.expires_at.slice(0, 10)}`}
+                            </span>
+                            {active ? (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => void handleRevokeInvite(inv.id)}
+                              >
+                                Revoke
+                              </Button>
+                            ) : null}
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <div className="p-5 space-y-2.5">
+                <h2 className="text-xs font-medium text-text-muted">Membership</h2>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  disabled={busy}
+                  onClick={() => void handleRemoveOrLeave()}
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  Leave circle
+                </Button>
+
+                {isOwner ? (
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        className="w-full"
+                        disabled={busy}
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        Delete circle
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Delete &ldquo;{detail.name}&rdquo;?</DialogTitle>
+                        <DialogDescription>
+                          This deletes the circle, memberships, and invites permanently. Individual
+                          prayer logs are untouched.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <DialogFooter>
+                        <DialogClose asChild>
+                          <Button type="button" variant="secondary">
+                            Cancel
+                          </Button>
+                        </DialogClose>
+                        <DialogClose asChild>
+                          <Button
+                            type="button"
+                            variant="danger"
+                            onClick={() => void handleDeleteCircle()}
+                          >
+                            Delete circle
+                          </Button>
+                        </DialogClose>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+                ) : null}
+              </div>
             </aside>
           </div>
         )}
@@ -427,4 +425,3 @@ export function CircleDetailPage() {
     </AppShell>
   )
 }
-

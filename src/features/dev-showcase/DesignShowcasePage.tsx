@@ -65,7 +65,7 @@ export default function DesignShowcasePage() {
   return (
     <AppShell
       title="UI Foundation Showcase (Dev Only)"
-      subtitle="Excluded from production builds — visual verification of design tokens and primitives"
+      subtitle="Excluded from production builds. Visual check of design tokens and primitives."
     >
       <div className="space-y-6">
         {/* Dev-only notice */}
@@ -311,7 +311,7 @@ export default function DesignShowcasePage() {
               <Button
                 type="button"
                 size="sm"
-                onClick={() => toast.info('Daily tracker unlocks in Phase 3')}
+                onClick={() => toast.info('Sample action triggered')}
               >
                 Learn more
               </Button>

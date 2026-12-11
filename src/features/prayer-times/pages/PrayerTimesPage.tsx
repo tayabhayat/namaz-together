@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Clock, Info, MapPin, Sun } from 'lucide-react'
+import { MapPin, Sun } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { AppShell } from '@/components/layout/AppShell'
@@ -113,21 +113,20 @@ export function PrayerTimesPage() {
 
   function handleUserRequestedLocation() {
     if (!('geolocation' in navigator)) {
-      toast.error('Browser geolocation is unavailable. Please select a city manually.')
+      toast.error('Browser location is unavailable. Choose a city manually.')
       return
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        // Round to 2 decimal places (~1.1 km city-level accuracy) to keep precise location private
         const lat = Math.round(pos.coords.latitude * 100) / 100
         const lng = Math.round(pos.coords.longitude * 100) / 100
         setCityLat(String(lat))
         setCityLng(String(lng))
         setCity('Custom city coordinates')
-        toast.success('City-level coordinates filled (rounded for privacy). Save to apply.')
+        toast.success('Approximate city coordinates filled. Save to apply.')
       },
       () => {
-        toast.info('Location permission declined. You can choose a city manually anytime.')
+        toast.info('Location permission declined. You can select a city manually.')
       },
       { enableHighAccuracy: false, timeout: 8000 },
     )
@@ -165,127 +164,120 @@ export function PrayerTimesPage() {
   return (
     <AppShell
       title="Prayer Times"
-      subtitle={`${city} · ${method} · ${madhab} Asr (${safeTz})`}
+      subtitle={`${city} (${method}, ${madhab} Asr)`}
     >
       <div className="space-y-6">
         {settingsQuery.isLoading ? (
           <Skeleton className="h-56 w-full" />
         ) : settingsQuery.isError ? (
           <ErrorState
-            description="Could not load your prayer timing settings."
+            description="Couldn't load your prayer timing settings."
             onRetry={() => void settingsQuery.refetch()}
           />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-12">
-            {/* Schedule & Next Prayer Countdown */}
-            <div className="lg:col-span-7 space-y-6">
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+            {/* Unified Schedule & Countdown Panel */}
+            <section
+              aria-label="Daily prayer schedule"
+              className="divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface lg:col-span-7"
+            >
               {nextPrayer ? (
-                <Card>
-                  <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
-                    <div className="space-y-1">
-                      <p className="text-xs font-medium text-text-muted">
-                        Next prayer {nextPrayer.isTomorrow ? '(tomorrow)' : ''}
-                      </p>
-                      <div className="flex items-baseline gap-2.5">
-                        <span className="text-2xl font-semibold text-text">
-                          {PRAYER_LABELS[nextPrayer.prayer]}
-                        </span>
-                        <span className="tabular-nums text-sm text-text-muted">
-                          {formatTimeInTimeZone(nextPrayer.startsAt, safeTz)}
-                        </span>
-                      </div>
+                <div className="flex flex-wrap items-center justify-between gap-4 p-5">
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-medium text-text-muted">
+                      Next prayer{nextPrayer.isTomorrow ? ' (tomorrow)' : ''}
+                    </p>
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="text-2xl font-semibold tracking-tight text-text">
+                        {PRAYER_LABELS[nextPrayer.prayer]}
+                      </span>
+                      <span className="tabular-nums text-sm text-text-muted">
+                        {formatTimeInTimeZone(nextPrayer.startsAt, safeTz)}
+                      </span>
                     </div>
-                    <div className="text-right">
-                      <p className="text-xs text-text-muted">Time remaining</p>
-                      <p
-                        data-testid="next-prayer-countdown"
-                        className="tabular-nums text-2xl font-semibold text-primary-text"
-                      >
-                        {nextPrayer.formattedCountdown}
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-              ) : null}
-
-              <Card>
-                <CardHeader>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <CardTitle>Daily Schedule</CardTitle>
-                      <CardDescription>{formatHumanDate(today)}</CardDescription>
-                    </div>
-                    <Badge variant="neutral">
-                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                      {safeTz}
-                    </Badge>
                   </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {todaySchedule ? (
-                    <ul className="divide-y divide-border">
-                      {PRAYERS.map((prayer) => {
-                        const isNext = nextPrayer?.prayer === prayer && !nextPrayer.isTomorrow
-                        const startsAt = todaySchedule[prayer]
-                        const hasStarted = now.getTime() >= startsAt.getTime()
-                        return (
-                          <li
-                            key={prayer}
-                            className="flex items-center justify-between gap-3 py-3 first:pt-0"
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <span className="text-sm font-semibold text-text">
-                                {PRAYER_LABELS[prayer]}
-                              </span>
-                              {isNext ? <Badge variant="completed">Next</Badge> : null}
-                              {!isNext && hasStarted ? (
-                                <Badge variant="neutral">Started</Badge>
-                              ) : null}
-                            </div>
-                            <span className="tabular-nums text-sm font-medium text-text">
-                              {formatTimeInTimeZone(startsAt, safeTz)}
-                            </span>
-                          </li>
-                        )
-                      })}
-                      {/* Informational Sunrise row */}
-                      <li className="flex items-center justify-between gap-3 py-3 text-text-muted">
-                        <span className="inline-flex items-center gap-1.5 text-sm">
-                          <Sun className="h-4 w-4" aria-hidden="true" />
-                          Sunrise (informational)
-                        </span>
-                        <span className="tabular-nums text-sm">
-                          {formatTimeInTimeZone(todaySchedule.sunrise, safeTz)}
-                        </span>
-                      </li>
-                    </ul>
-                  ) : (
-                    <ErrorState description="Enter valid latitude and longitude coordinates to calculate prayer timings." />
-                  )}
-
-                  <div className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5 text-xs text-text-muted">
-                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
-                    <p>
-                      Calculated locally via Adhan JS using your chosen city coordinates ({method},{' '}
-                      {madhab} Asr). Timings are astronomical estimates and local mosque schedules
-                      may differ. This tool is not a religious ruling.
+                  <div className="text-right">
+                    <p className="text-xs text-text-muted">Time remaining</p>
+                    <p
+                      data-testid="next-prayer-countdown"
+                      className="tabular-nums text-2xl font-semibold tracking-tight text-primary-text"
+                    >
+                      {nextPrayer.formattedCountdown}
                     </p>
                   </div>
-                </CardContent>
-              </Card>
-            </div>
+                </div>
+              ) : null}
+
+              <div className="p-5 space-y-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h2 className="text-[15px] font-semibold tracking-tight text-text">
+                      Daily Schedule
+                    </h2>
+                    <p className="text-xs text-text-muted">{formatHumanDate(today)}</p>
+                  </div>
+                  <span className="tabular-nums text-xs text-text-muted">{safeTz}</span>
+                </div>
+
+                {todaySchedule ? (
+                  <ul className="divide-y divide-border">
+                    {PRAYERS.map((prayer) => {
+                      const isNext = nextPrayer?.prayer === prayer && !nextPrayer.isTomorrow
+                      const startsAt = todaySchedule[prayer]
+                      const hasStarted = now.getTime() >= startsAt.getTime()
+                      return (
+                        <li
+                          key={prayer}
+                          className="flex items-center justify-between gap-3 py-3 first:pt-0"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <span className="text-sm font-medium text-text">
+                              {PRAYER_LABELS[prayer]}
+                            </span>
+                            {isNext ? <Badge variant="completed">Next</Badge> : null}
+                            {!isNext && hasStarted ? (
+                              <span className="text-xs text-text-muted">Started</span>
+                            ) : null}
+                          </div>
+                          <span className="tabular-nums text-sm font-medium text-text">
+                            {formatTimeInTimeZone(startsAt, safeTz)}
+                          </span>
+                        </li>
+                      )
+                    })}
+                    <li className="flex items-center justify-between gap-3 pt-3 text-text-muted">
+                      <span className="inline-flex items-center gap-1.5 text-xs">
+                        <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                        Sunrise (informational)
+                      </span>
+                      <span className="tabular-nums text-xs">
+                        {formatTimeInTimeZone(todaySchedule.sunrise, safeTz)}
+                      </span>
+                    </li>
+                  </ul>
+                ) : (
+                  <ErrorState description="Enter valid latitude and longitude coordinates to calculate timings." />
+                )}
+              </div>
+
+              <div className="px-5 py-3.5 text-xs leading-relaxed text-text-muted">
+                Calculated locally with Adhan JS ({method}, {madhab} Asr). These are astronomical
+                estimates, local mosque schedules may differ, and this tool is not a religious
+                ruling.
+              </div>
+            </section>
 
             {/* Configuration Form */}
             <Card className="lg:col-span-5">
               <CardHeader>
-                <CardTitle>Location &amp; Calculation Settings</CardTitle>
-                <CardDescription>
-                  Saved privately to your settings. Changing location never rewrites historical logs.
+                <CardTitle>Location &amp; Calculation</CardTitle>
+                <CardDescription className="text-xs">
+                  Saved privately to your account. Changing location never alters past prayer logs.
                 </CardDescription>
               </CardHeader>
               <form onSubmit={handleSave} noValidate>
                 <CardContent className="space-y-4">
-                  <FormField id="pt-preset" label="Quick city preset">
+                  <FormField id="pt-preset" label="City preset">
                     <select
                       id="pt-preset"
                       value={CITY_PRESETS.some((c) => c.label === city) ? city : ''}
@@ -333,7 +325,7 @@ export function PrayerTimesPage() {
                     onClick={handleUserRequestedLocation}
                   >
                     <MapPin className="h-4 w-4" aria-hidden="true" />
-                    Use approximate browser location
+                    Use approximate location
                   </Button>
 
                   <FormField id="pt-method" label="Calculation method">
@@ -379,4 +371,3 @@ export function PrayerTimesPage() {
     </AppShell>
   )
 }
-

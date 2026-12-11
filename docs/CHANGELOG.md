@@ -2,6 +2,13 @@
 
 All notable milestone changes in **Namaz Together** are documented here.
 
+## [0.1.0-rc.4] — 2026-12-11 (Final Anti-AI-Slop Design & Content Polish)
+
+- **Installed Writing Skills:** Audited and installed `anti-ai-slop-writing` (`SKILL.md`, `references/banned-words.md`, `NOTICE.md`) and `no-ai-slop` (`SKILL.md`, `eval.md`, `agents/openai.yaml`, `LICENSE`) into `.agents/skills/` and updated `docs/SKILLS_REGISTRY.md` (13 total skills).
+- **Brand & Design Tokens:** Created original minimal vector mihrab-and-crescent mark (`src/components/brand/BrandMark.tsx`) and `public/favicon.svg` (linked in `index.html`), replacing generic `ShieldCheck` branding; recalibrated `src/styles/tokens.css` to clean neutral light surfaces and true neutral charcoal dark surfaces (removing murky green dark-mode wash while preserving WCAG 2.2 AA contrast); refined shared `Card`, `Badge`, `Button`, `Progress`, `Table`, and `EmptyState`/`ErrorState` primitives.
+- **Layout & Visual Restraint:** Redesigned `AuthLayout`, `LoginPage`, and `RegisterPage` for balanced whitespace and clear primary CTA; consolidated the Dashboard right rail into a single hairline-divided summary surface (removing nested gray boxes and decorative `Sparkles`/`Clock`/`Flame` corner icons), unified date navigation into a flat toolbar, and column-aligned all five daily prayer rows; fixed mobile 375px header truncation; fixed Analytics daily bar Y-axis (`0–5`) and disabled sluggish bar-grow animation; flattened nested toggle boxes in Privacy and Notifications; unified Prayer Times countdown + schedule panel; fixed Circle Detail sharing toggle alignment; upgraded Settings sub-navigation to underlined tabs; replaced badge clutter in `SharedProgressView` with clean typographic stats.
+- **Humanized UI Copy:** Audited and edited user-facing copy across all pages and `src/lib/errors.ts` against `anti-ai-slop-writing` and `no-ai-slop` (eliminated em-dash clusters, repetitive status hints, and robotic disclaimers while retaining all required privacy, astronomical-timing, and recovery disclosures). Zero changes to backend schema, migrations, RLS, or auth logic.
+
 ## [0.1.0-rc.3] — 2026-12-11 (Confirmation-Free Simple Auth & Pure 3-Platform Deployment)
 
 - **Migration `010` (`20261211000010_010_confirmation_free_auth.sql`) & `supabase/config.toml`:** Configured Supabase Auth with `enable_confirmations = false` (no SMTP/Brevo/email confirmation required), dropped email-confirmation triggers and blockers across community/sharing/circle/export/deletion RPCs while keeping `auth.uid()` UUID authorization, `memberships`, RLS, suspension, admin isolation, and privacy-off-by-default intact; added built-in rolling hourly open-signup rate limiting (`rate_limit_events`).

@@ -56,7 +56,7 @@ export function RegisterPage() {
     setFormError(null)
 
     if (registrationMode === 'invite_only' && !pendingInvite) {
-      setFormError('Registration is currently invite-only. Please enter your invitation code first.')
+      setFormError('Registration is currently invite-only. Enter your invitation code first.')
       return
     }
 
@@ -97,7 +97,7 @@ export function RegisterPage() {
 
       if (!result.session) {
         setFormError(
-          'Unable to sign in automatically after registration. Check Supabase email confirmation settings or try signing in.',
+          "Account created, but automatic sign-in didn't start. Try signing in directly.",
         )
         return
       }
@@ -109,8 +109,8 @@ export function RegisterPage() {
 
       await registerAndActivateAccount(defaults)
       await refreshAccountState()
-      toast.success('Welcome to Namaz Together', {
-        description: 'Your personal dashboard is ready. All sharing starts off by default.',
+      toast.success('Account ready', {
+        description: 'All community sharing starts off by default.',
       })
       navigate('/', { replace: true })
     } catch (err) {
@@ -123,19 +123,19 @@ export function RegisterPage() {
   return (
     <AuthLayout
       title="Create your account"
-      subtitle="Free, private daily prayer tracking — sharing is always off by default"
+      subtitle="Your prayers stay private unless you choose to share them."
     >
       <Card>
         <form onSubmit={handleSubmit} noValidate>
-          <CardContent className="space-y-4 pt-6">
+          <CardContent className="space-y-4 pt-5">
             {registrationMode === 'invite_only' ? (
               <div className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-border bg-surface-subtle px-3.5 py-2.5 text-xs">
                 <span className="text-text-muted">Invitation status</span>
                 {pendingInvite ? (
-                  <Badge variant="completed">Invitation code ready</Badge>
+                  <Badge variant="completed">Code ready</Badge>
                 ) : (
                   <Link to="/invite" className="font-medium text-primary-text hover:underline">
-                    Enter invite code first
+                    Enter invite code
                   </Link>
                 )}
               </div>
@@ -153,7 +153,7 @@ export function RegisterPage() {
             <FormField
               id="register-full-name"
               label="Full name"
-              hint="A unique username is generated automatically and can be changed anytime in Settings."
+              hint="We generate a username for you. You can change it later in Settings."
               error={fieldErrors.fullName}
               required
             >
@@ -161,7 +161,7 @@ export function RegisterPage() {
                 id="register-full-name"
                 type="text"
                 autoComplete="name"
-                placeholder="e.g. Ayesha Siddiqui"
+                placeholder="Ayesha Siddiqui"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 aria-invalid={Boolean(fieldErrors.fullName)}
@@ -187,7 +187,7 @@ export function RegisterPage() {
             <FormField
               id="register-password"
               label="Password"
-              hint="Use at least 8 characters. Keep it safe — automated email password recovery is not enabled in this release."
+              hint="At least 8 characters. Keep it saved, since email password recovery isn't enabled in this release."
               error={fieldErrors.password}
               required
             >
@@ -234,7 +234,7 @@ export function RegisterPage() {
                   I agree to the{' '}
                   <Link
                     to="/terms"
-                    className="font-medium text-primary-text hover:underline"
+                    className="font-medium text-primary-text underline underline-offset-2"
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -243,7 +243,7 @@ export function RegisterPage() {
                   and{' '}
                   <Link
                     to="/privacy"
-                    className="font-medium text-primary-text hover:underline"
+                    className="font-medium text-primary-text underline underline-offset-2"
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -259,14 +259,14 @@ export function RegisterPage() {
               ) : null}
             </div>
 
-            <p className="text-xs text-text-muted">
-              Default prayer timings start on Lahore, Pakistan (Asia/Karachi, Karachi method, Hanafi
-              Asr) and can be changed anytime in Settings.
-            </p>
-
             <Button type="submit" className="w-full" isLoading={isSubmitting}>
               Create account
             </Button>
+
+            <p className="text-xs leading-relaxed text-text-muted">
+              Prayer times default to Lahore, Pakistan (Karachi method, Hanafi Asr) and can be
+              updated anytime in Settings.
+            </p>
           </CardContent>
         </form>
 

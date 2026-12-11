@@ -1,23 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import {
-  BarChart3,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Flame,
-  Globe,
-  Megaphone,
-  Sparkles,
-  X,
-} from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Megaphone, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { AppShell } from '@/components/layout/AppShell'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/states'
 import { adminListAnnouncements } from '@/features/admin/api'
@@ -117,7 +104,7 @@ export function DashboardPage() {
     return getNextUpcomingPrayer({ now, todaySchedule, tomorrowSchedule })
   }, [now, todaySchedule, tomorrowSchedule])
 
-  // Gentle in-site (and optional browser) prayer reminder while the tab is open
+  // In-site (and optional browser) prayer reminder while the tab is open
   useEffect(() => {
     if (!todaySchedule || !reminderPrefsQuery.data) return
     const prefs = reminderPrefsQuery.data
@@ -142,7 +129,7 @@ export function DashboardPage() {
           Notification.permission === 'granted'
         ) {
           try {
-            new Notification(`${PRAYER_LABELS[prayer]} time — Namaz Together`, {
+            new Notification(`${PRAYER_LABELS[prayer]} time: Namaz Together`, {
               body: `Calculated start time: ${formatTimeInTimeZone(todaySchedule[prayer], timeZone)}`,
             })
           } catch {
@@ -153,7 +140,7 @@ export function DashboardPage() {
     }
   }, [now, todaySchedule, reminderPrefsQuery.data, today, timeZone])
 
-  // Build prayer time hints for today's checklist (matches server 2-minute buffer)
+  // Prayer time hints for today's checklist (matches server 2-minute buffer)
   const todayPrayerHints = useMemo<Partial<Record<PrayerName, PrayerRowTimeHint>> | undefined>(() => {
     if (!isToday || !todaySchedule) return undefined
     const bufferMs = 2 * 60 * 1000
@@ -169,7 +156,7 @@ export function DashboardPage() {
     return hints
   }, [isToday, todaySchedule, now, timeZone])
 
-  // Fetch rolling 120-day window ending today (or extending earlier if user navigates further back)
+  // Rolling 120-day window ending today (extends earlier if user navigates back)
   const baseRange = useMemo(() => getRollingRange(today, 120), [today])
   const queryStart = useMemo(
     () => (compareLocalDates(activeDate, baseRange.start) < 0 ? activeDate : baseRange.start),
@@ -183,7 +170,6 @@ export function DashboardPage() {
   const logs = useMemo(() => logsQuery.data ?? [], [logsQuery.data])
 
   const daySummary = useMemo(() => summarizeDay(activeDate, logs), [activeDate, logs])
-
   const streaks = useMemo(() => computeStreaks(logs, today), [logs, today])
 
   const weeklyRange = useMemo(
@@ -224,18 +210,19 @@ export function DashboardPage() {
 
   const firstName = profileQuery.data?.display_name?.split(/\s+/)[0]
   const pageTitle = firstName ? `${greeting}, ${firstName}` : greeting
+  const cityLabel = settingsQuery.data?.city ?? 'Lahore, Pakistan'
 
   return (
-    <AppShell title={pageTitle} subtitle={`${formatHumanDate(activeDate)} (${timeZone})`}>
+    <AppShell title={pageTitle} subtitle={`${cityLabel} (${timeZone})`}>
       <div className="space-y-6">
-        {/* Community Announcements (only shown when active announcements exist) */}
+        {/* Active Community Announcements */}
         {visibleAnnouncements.map((item) => (
           <div
             key={item.id}
             role="status"
             className="flex items-start justify-between gap-3 rounded-[var(--radius-card)] border border-primary/25 bg-primary-subtle/50 px-4 py-3 text-sm"
           >
-            <div className="flex items-start gap-2.5 min-w-0">
+            <div className="flex min-w-0 items-start gap-2.5">
               <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-primary-text" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="font-semibold text-text">{item.title}</p>
@@ -253,88 +240,83 @@ export function DashboardPage() {
           </div>
         ))}
 
-        {/* Compact Date Navigation Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-border bg-surface px-4 py-3 shadow-[var(--shadow-sm)]">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-text">
+        {/* Clean Flat Date Header & Navigation Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-base font-semibold tracking-tight text-text">
               {formatHumanDate(activeDate, {
-                weekday: 'short',
+                weekday: 'long',
                 month: 'long',
                 day: 'numeric',
                 year: 'numeric',
               })}
-            </span>
+            </h2>
             {isToday ? (
               <Badge variant="completed">Today</Badge>
             ) : (
-              <Badge variant="neutral">Historical day</Badge>
+              <Badge variant="neutral">Past day</Badge>
             )}
-            <span className="inline-flex items-center gap-1 text-xs text-text-muted">
-              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-              {timeZone}
-            </span>
           </div>
 
-          <div className="flex items-center gap-1.5" role="group" aria-label="Date navigation">
-            <Button
+          <div
+            className="inline-flex items-center rounded-[var(--radius-control)] border border-border bg-surface p-0.5"
+            role="group"
+            aria-label="Date navigation"
+          >
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               aria-label="Previous day"
               onClick={() => setSelectedDate(getPreviousDay(activeDate))}
+              className="inline-flex h-8 items-center gap-1 rounded-[6px] px-2.5 text-xs font-medium text-text-muted transition-colors hover:bg-surface-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Previous</span>
-            </Button>
+            </button>
 
-            <Button
+            <button
               type="button"
-              variant={isToday ? 'secondary' : 'outline'}
-              size="sm"
               disabled={isToday}
               onClick={() => setSelectedDate(today)}
+              className="inline-flex h-8 items-center rounded-[6px] px-3 text-xs font-medium text-text transition-colors hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer disabled:pointer-events-none disabled:text-text-muted/60"
             >
               Today
-            </Button>
+            </button>
 
-            <Button
+            <button
               type="button"
-              variant="outline"
-              size="sm"
               aria-label="Next day"
               disabled={isToday}
               onClick={() => setSelectedDate(getNextDay(activeDate))}
+              className="inline-flex h-8 items-center gap-1 rounded-[6px] px-2.5 text-xs font-medium text-text-muted transition-colors hover:bg-surface-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer disabled:pointer-events-none disabled:opacity-40"
             >
               <span className="hidden sm:inline">Next</span>
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            </button>
           </div>
         </div>
 
         {logsQuery.isError ? (
           <ErrorState
-            title="Could not load prayer records"
-            description="Your saved prayers are safe. Retry to synchronize your latest entries."
+            title="Couldn't load prayer records"
+            description="Your saved prayers are safe. Retry to reload your entries."
             onRetry={() => void logsQuery.refetch()}
           />
         ) : null}
 
-        {/* Primary Two-Column Workspace */}
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Primary Focus: Five Daily Prayers */}
-          <div className="lg:col-span-8 space-y-6">
+        {/* Primary Workspace */}
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+          {/* Primary Focus: Five Daily Prayers + Recent 7 Days */}
+          <div className="space-y-6 lg:col-span-8">
             {logsQuery.isLoading ? (
-              <Card>
-                <CardContent className="space-y-4 pt-6">
-                  <Skeleton className="h-6 w-48" />
-                  <Skeleton className="h-3 w-full" />
-                  <div className="space-y-3 pt-2">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Skeleton key={i} className="h-14 w-full" />
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+              <div className="rounded-[var(--radius-card)] border border-border bg-surface p-5 space-y-4">
+                <Skeleton className="h-6 w-48" />
+                <Skeleton className="h-2 w-full" />
+                <div className="space-y-3 pt-2">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Skeleton key={i} className="h-14 w-full" />
+                  ))}
+                </div>
+              </div>
             ) : (
               <PrayerDayEditor
                 localDate={activeDate}
@@ -346,232 +328,212 @@ export function DashboardPage() {
               />
             )}
 
-            {/* Recent 7-Day Activity Strip */}
-            <Card>
-              <CardHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <CardTitle>Recent 7-Day Activity</CardTitle>
-                    <CardDescription>
-                      Select any day to review or update its prayer log.
-                    </CardDescription>
-                  </div>
-                  <Button asChild variant="outline" size="sm">
-                    <Link to="/calendar">
-                      <CalendarDays className="h-4 w-4" aria-hidden="true" />
-                      Full calendar
-                    </Link>
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                {logsQuery.isLoading ? (
-                  <Skeleton className="h-20 w-full" />
-                ) : logs.length === 0 ? (
-                  <EmptyState
-                    title="Ready when you are"
-                    description="Record any prayer above to begin building your private daily log. Unlogged prayers always remain neutral."
-                    className="py-6"
-                  />
-                ) : (
-                  <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-                    {recentSevenDays.map((day) => {
-                      const isSelected = day.localDate === activeDate
-                      const allDone = day.eligible > 0 && day.prayed === day.eligible
-                      const allExcused = day.excused === 5
-                      const shortDay = formatHumanDate(day.localDate, { weekday: 'short' }).slice(
-                        0,
-                        3,
-                      )
-                      const dayNum = formatHumanDate(day.localDate, { day: 'numeric' })
-                      const ratioBadge = day.eligible === 0 ? 'N/A' : `${day.prayed}/${day.eligible}`
-                      return (
-                        <button
-                          key={day.localDate}
-                          type="button"
-                          onClick={() => setSelectedDate(day.localDate)}
-                          aria-pressed={isSelected}
+            {/* Recent 7-Day Activity Strip (lightweight, border-divided) */}
+            <section aria-labelledby="recent-week-heading" className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2
+                  id="recent-week-heading"
+                  className="text-sm font-semibold tracking-tight text-text"
+                >
+                  Recent 7 Days
+                </h2>
+                <Link
+                  to="/calendar"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring"
+                >
+                  Full calendar
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              {logsQuery.isLoading ? (
+                <Skeleton className="h-20 w-full" />
+              ) : logs.length === 0 ? (
+                <EmptyState
+                  title="No prayers logged yet"
+                  description="Record a prayer above to start your personal log. Unlogged prayers stay neutral."
+                  className="py-6"
+                />
+              ) : (
+                <div className="grid grid-cols-7 divide-x divide-border overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface">
+                  {recentSevenDays.map((day) => {
+                    const isSelected = day.localDate === activeDate
+                    const allDone = day.eligible > 0 && day.prayed === day.eligible
+                    const allExcused = day.excused === 5
+                    const shortDay = formatHumanDate(day.localDate, { weekday: 'short' }).slice(
+                      0,
+                      3,
+                    )
+                    const dayNum = formatHumanDate(day.localDate, { day: 'numeric' })
+                    const ratioBadge = day.eligible === 0 ? 'N/A' : `${day.prayed}/${day.eligible}`
+                    return (
+                      <button
+                        key={day.localDate}
+                        type="button"
+                        onClick={() => setSelectedDate(day.localDate)}
+                        aria-pressed={isSelected}
+                        className={cn(
+                          'flex flex-col items-center justify-between gap-1.5 px-1 py-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-focus-ring cursor-pointer',
+                          isSelected
+                            ? 'bg-primary-subtle/60 text-text'
+                            : 'bg-surface text-text hover:bg-surface-subtle/70',
+                        )}
+                      >
+                        <span className="text-[11px] font-medium text-text-muted">{shortDay}</span>
+                        <span className="tabular-nums text-xs font-semibold text-text">
+                          {dayNum}
+                        </span>
+                        <span className="sr-only">
+                          {formatHumanDate(day.localDate, { month: 'long', year: 'numeric' })},{' '}
+                        </span>
+                        <span
                           className={cn(
-                            'flex flex-col items-center justify-between gap-1 rounded-[var(--radius-control)] border px-1.5 py-2.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
-                            isSelected
-                              ? 'border-primary bg-primary-subtle/60 text-text'
-                              : 'border-border bg-surface-subtle/50 text-text hover:bg-surface-subtle',
+                            'tabular-nums rounded px-1.5 py-0.5 text-[11px] font-medium',
+                            allDone
+                              ? 'bg-primary text-primary-foreground'
+                              : allExcused
+                                ? 'bg-warning-subtle text-warning'
+                                : day.prayed > 0
+                                  ? 'bg-primary-subtle text-primary-text'
+                                  : 'text-text-muted',
                           )}
                         >
-                          <span className="text-[11px] font-medium text-text-muted">
-                            {shortDay}
-                          </span>
-                          <span className="tabular-nums text-xs font-semibold text-text">
-                            {dayNum}
-                          </span>
-                          <span className="sr-only">
-                            {formatHumanDate(day.localDate, { month: 'long', year: 'numeric' })},{' '}
-                          </span>
-                          <span
-                            className={cn(
-                              'tabular-nums rounded px-1.5 py-0.5 text-[11px] font-medium',
-                              allDone
-                                ? 'bg-primary text-primary-foreground'
-                                : allExcused
-                                  ? 'bg-warning-subtle text-warning'
-                                  : day.prayed > 0
-                                    ? 'bg-primary-subtle text-primary-text'
-                                    : 'text-text-muted',
-                            )}
-                          >
-                            {ratioBadge}
-                          </span>
-                          <span className="sr-only"> prayed</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                          {ratioBadge}
+                        </span>
+                        <span className="sr-only"> prayed</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
           </div>
 
-          {/* Right Column: Next Prayer, Personal Consistency & Streak Summary */}
-          <aside className="lg:col-span-4 space-y-6" aria-label="Personal consistency summary">
-            {/* Next Prayer Card (Real Adhan JS Calculation) */}
+          {/* Right Summary Rail: Single Unified Surface with Hairline Dividers */}
+          <aside
+            aria-label="Personal consistency summary"
+            className="divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface lg:col-span-4"
+          >
+            {/* Next Prayer Countdown */}
             {nextPrayer ? (
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle>Next Prayer</CardTitle>
-                    <Clock className="h-4 w-4 text-primary-text" aria-hidden="true" />
+              <div className="p-5 space-y-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="text-xs font-medium text-text-muted">
+                    Next prayer{nextPrayer.isTomorrow ? ' (tomorrow)' : ''}
+                  </h2>
+                  <Link
+                    to="/prayer-times"
+                    className="text-xs font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring"
+                  >
+                    Schedule
+                  </Link>
+                </div>
+
+                <div className="flex items-baseline justify-between gap-3">
+                  <div>
+                    <p className="text-lg font-semibold tracking-tight text-text">
+                      {PRAYER_LABELS[nextPrayer.prayer]}
+                    </p>
+                    <p className="tabular-nums text-xs text-text-muted">
+                      {formatTimeInTimeZone(nextPrayer.startsAt, timeZone)}
+                    </p>
                   </div>
-                  <CardDescription>
-                    {settingsQuery.data?.city ?? 'Configured location'} &middot;{' '}
-                    {settingsQuery.data?.calculation_method ?? 'Karachi'} (
-                    {settingsQuery.data?.madhab ?? 'Hanafi'})
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="flex items-baseline justify-between gap-2 rounded-[var(--radius-control)] border border-border bg-surface-subtle px-3.5 py-3">
-                    <div>
-                      <p className="text-sm font-semibold text-text">
-                        {PRAYER_LABELS[nextPrayer.prayer]}
-                        {nextPrayer.isTomorrow ? ' (Tomorrow)' : ''}
-                      </p>
-                      <p className="tabular-nums text-xs text-text-muted">
-                        {formatTimeInTimeZone(nextPrayer.startsAt, timeZone)}
-                      </p>
-                    </div>
-                    <span
-                      data-testid="dashboard-next-countdown"
-                      className="tabular-nums text-lg font-semibold text-primary-text"
-                    >
-                      {nextPrayer.formattedCountdown}
-                    </span>
-                  </div>
-                  <Button asChild variant="outline" size="sm" className="w-full">
-                    <Link to="/prayer-times">Full schedule &amp; settings</Link>
-                  </Button>
-                </CardContent>
-              </Card>
+                  <span
+                    data-testid="dashboard-next-countdown"
+                    className="tabular-nums text-xl font-semibold tracking-tight text-primary-text"
+                  >
+                    {nextPrayer.formattedCountdown}
+                  </span>
+                </div>
+
+                <p className="text-xs text-text-muted">
+                  {settingsQuery.data?.calculation_method ?? 'Karachi'} method,{' '}
+                  {settingsQuery.data?.madhab ?? 'Hanafi'} Asr
+                </p>
+              </div>
             ) : null}
 
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle>Personal Streak</CardTitle>
-                  <Flame className="h-4 w-4 text-primary-text" aria-hidden="true" />
-                </div>
-                <CardDescription>
-                  Consecutive fully completed eligible days. Fully excused days stay neutral.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {logsQuery.isLoading ? (
-                  <Skeleton className="h-20 w-full" />
-                ) : (
-                  <>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5">
-                        <p className="text-xs text-text-muted">Current streak</p>
-                        <p
-                          data-testid="current-streak-value"
-                          className="mt-1 tabular-nums text-2xl font-semibold text-text"
-                        >
-                          {streaks.currentStreak}{' '}
-                          <span className="text-xs font-normal text-text-muted">
-                            {streaks.currentStreak === 1 ? 'day' : 'days'}
-                          </span>
-                        </p>
-                      </div>
-                      <div className="rounded-[var(--radius-control)] border border-border bg-surface-subtle p-3.5">
-                        <p className="text-xs text-text-muted">Longest streak</p>
-                        <p
-                          data-testid="longest-streak-value"
-                          className="mt-1 tabular-nums text-2xl font-semibold text-text"
-                        >
-                          {streaks.longestStreak}{' '}
-                          <span className="text-xs font-normal text-text-muted">
-                            {streaks.longestStreak === 1 ? 'day' : 'days'}
-                          </span>
-                        </p>
-                      </div>
+            {/* Personal Streak */}
+            <div className="p-5 space-y-3">
+              <h2 className="text-xs font-medium text-text-muted">Personal streak</h2>
+              {logsQuery.isLoading ? (
+                <Skeleton className="h-14 w-full" />
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-xs text-text-muted">Current</p>
+                      <p
+                        data-testid="current-streak-value"
+                        className="mt-0.5 tabular-nums text-2xl font-semibold tracking-tight text-text"
+                      >
+                        {streaks.currentStreak}{' '}
+                        <span className="text-xs font-normal text-text-muted">
+                          {streaks.currentStreak === 1 ? 'day' : 'days'}
+                        </span>
+                      </p>
                     </div>
-
-                    <p className="text-xs text-text-muted">
-                      {streaks.todayCompleted
-                        ? 'All eligible prayers recorded for today.'
-                        : streaks.currentStreak > 0
-                          ? 'Your active streak remains intact while today is open.'
-                          : 'Complete all eligible prayers in a day to start a steady streak.'}
-                    </p>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle>7-Day Consistency</CardTitle>
-                  <Sparkles className="h-4 w-4 text-primary-text" aria-hidden="true" />
-                </div>
-                <CardDescription>
-                  Calculated across the last 7 closed days (today excluded until day closes).
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {logsQuery.isLoading ? (
-                  <Skeleton className="h-24 w-full" />
-                ) : (
-                  <>
-                    <div className="space-y-3">
-                      <div className="flex items-baseline justify-between">
-                        <span className="text-sm text-text-muted">Completed (eligible)</span>
-                        <span className="tabular-nums text-lg font-semibold text-text">
-                          {formatPercentDisplay(weeklyStats.consistencyPercent)}
+                    <div>
+                      <p className="text-xs text-text-muted">Longest</p>
+                      <p
+                        data-testid="longest-streak-value"
+                        className="mt-0.5 tabular-nums text-2xl font-semibold tracking-tight text-text"
+                      >
+                        {streaks.longestStreak}{' '}
+                        <span className="text-xs font-normal text-text-muted">
+                          {streaks.longestStreak === 1 ? 'day' : 'days'}
                         </span>
-                      </div>
-                      <div className="flex items-baseline justify-between">
-                        <span className="text-sm text-text-muted">Logging coverage</span>
-                        <span className="tabular-nums text-sm font-medium text-text">
-                          {formatPercentDisplay(weeklyStats.loggingCoveragePercent)}
-                        </span>
-                      </div>
-                      <div className="flex items-baseline justify-between border-t border-border pt-2.5 text-xs text-text-muted">
-                        <span>Prayed in last 7 closed days</span>
-                        <span className="tabular-nums font-medium text-text">
-                          {formatRatioDisplay(weeklyStats.totalPrayed, weeklyStats.totalEligible)}
-                        </span>
-                      </div>
+                      </p>
                     </div>
+                  </div>
+                  <p className="text-xs leading-relaxed text-text-muted">
+                    {streaks.todayCompleted
+                      ? 'All eligible prayers recorded today.'
+                      : streaks.currentStreak > 0
+                        ? 'Your streak stays active while today is open. Fully excused days stay neutral.'
+                        : 'Complete all eligible prayers in a day to start a streak.'}
+                  </p>
+                </>
+              )}
+            </div>
 
-                    <Button asChild variant="outline" size="sm" className="w-full">
-                      <Link to="/analytics">
-                        <BarChart3 className="h-4 w-4" aria-hidden="true" />
-                        View full analytics
-                      </Link>
-                    </Button>
-                  </>
-                )}
-              </CardContent>
-            </Card>
+            {/* 7-Day Consistency */}
+            <div className="p-5 space-y-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-xs font-medium text-text-muted">Last 7 closed days</h2>
+                <Link
+                  to="/analytics"
+                  className="text-xs font-medium text-primary-text hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring"
+                >
+                  Analytics
+                </Link>
+              </div>
+
+              {logsQuery.isLoading ? (
+                <Skeleton className="h-20 w-full" />
+              ) : (
+                <dl className="space-y-2 text-sm">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <dt className="text-text-muted">Consistency</dt>
+                    <dd className="tabular-nums font-semibold text-text">
+                      {formatPercentDisplay(weeklyStats.consistencyPercent)}
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <dt className="text-text-muted">Logging coverage</dt>
+                    <dd className="tabular-nums font-medium text-text">
+                      {formatPercentDisplay(weeklyStats.loggingCoveragePercent)}
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-2 border-t border-border pt-2 text-xs">
+                    <dt className="text-text-muted">Prayed / eligible</dt>
+                    <dd className="tabular-nums font-medium text-text">
+                      {formatRatioDisplay(weeklyStats.totalPrayed, weeklyStats.totalEligible)}
+                    </dd>
+                  </div>
+                </dl>
+              )}
+            </div>
           </aside>
         </div>
       </div>
