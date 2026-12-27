@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { EmptyState, ErrorState } from '@/components/ui/states'
 import { AuthContext, type AuthContextValue } from '@/features/auth/auth-context'
+import { PwaProvider } from '@/features/pwa/PwaProvider'
 
 const TEST_AUTH: AuthContextValue = {
   session: null,
@@ -21,13 +22,15 @@ const TEST_AUTH: AuthContextValue = {
 function renderShell() {
   return render(
     <ThemeProvider>
-      <AuthContext.Provider value={TEST_AUTH}>
-        <MemoryRouter>
-          <AppShell title="Namaz Together" subtitle="Test subtitle">
-            <p>Main content</p>
-          </AppShell>
-        </MemoryRouter>
-      </AuthContext.Provider>
+      <PwaProvider>
+        <AuthContext.Provider value={TEST_AUTH}>
+          <MemoryRouter>
+            <AppShell title="Namaz Together" subtitle="Test subtitle">
+              <p>Main content</p>
+            </AppShell>
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </PwaProvider>
     </ThemeProvider>,
   )
 }

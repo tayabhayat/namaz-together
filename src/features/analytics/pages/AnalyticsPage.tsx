@@ -24,7 +24,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { fetchMySettings } from '@/features/auth/api'
+import { fetchMyProfile, fetchMySettings } from '@/features/auth/api'
+import { listChallenges } from '@/features/challenges/api'
+import { listMyMilestones } from '@/features/motivation/api'
+import { WeeklyRecapCard } from '@/features/motivation/components/WeeklyRecapCard'
+import { evaluateUnlockedMilestoneKeys, MILESTONES } from '@/features/motivation/milestones'
+import { fetchFeatureFlags } from '@/features/pwa/feature-flags'
 import {
   addDays,
   formatHumanDate,
@@ -119,7 +124,14 @@ function heatmapCellStyle(pt: DailyTrendPoint): string {
 }
 
 export function AnalyticsPage() {
+  const profileQuery = useQuery({ queryKey: ['my-profile'], queryFn: fetchMyProfile })
   const settingsQuery = useQuery({ queryKey: ['my-settings'], queryFn: fetchMySettings })
+  const milestonesQuery = useQuery({ queryKey: ['my-milestones'], queryFn: listMyMilestones })
+  const flagsQuery = useQuery({
+    queryKey: ['feature-flags'],
+    queryFn: fetchFeatureFlags,
+    staleTime: 120_000,
+  })
   const timeZone = resolveTimeZone(settingsQuery.data?.timezone)
   const today = useMemo(() => getLocalDateInTimeZone(new Date(), timeZone), [timeZone])
 
@@ -138,6 +150,36 @@ export function AnalyticsPage() {
   )
 
   const streaks = useMemo(() => computeStreaks(logs, today), [logs, today])
+
+  const weeklyRecapStats = useMemo(
+    () => computePeriodAnalytics(logs, addDays(today, -7), today, today),
+    [logs, today],
+  )
+  const monthlyRecapStats = useMemo(
+    () => computePeriodAnalytics(logs, addDays(today, -30), today, today),
+    [logs, today],
+  )
+  const unlockedKeys = useMemo(() => {
+    const computed = evaluateUnlockedMilestoneKeys(logs, streaks)
+    const saved = (milestonesQuery.data ?? []).map((m) => m.milestone_key)
+    return new Set([...computed, ...saved])
+  }, [logs, streaks, milestonesQuery.data])
+  const motivationEnabled = flagsQuery.data?.motivational_features_enabled ?? true
+  const challengesQuery = useQuery({
+    queryKey: ['challenges'],
+    queryFn: listChallenges,
+    enabled: motivationEnabled,
+  })
+  const activeJoinedChallenge = useMemo(() => {
+    const joined = (challengesQuery.data ?? []).find((c) => c.is_joined)
+    if (!joined) return null
+    return {
+      title: joined.title,
+      prayedCount: joined.my_prayed_count,
+      startDate: joined.start_date,
+      endDate: joined.end_date,
+    }
+  }, [challengesQuery.data])
 
   const trendBuckets = useMemo(
     () => buildTrendBuckets(periodStats.dailyPoints, selectedRange),
@@ -158,6 +200,26 @@ export function AnalyticsPage() {
       subtitle={`Consistency, streaks, and logging coverage (${timeZone})`}
     >
       <div className="space-y-6">
+        <div
+          role="navigation"
+          aria-label="Progress sections"
+          className="inline-flex rounded-[var(--radius-control)] border border-border bg-surface p-1"
+        >
+          <Link
+            to="/calendar"
+            className="inline-flex min-h-11 items-center rounded-[6px] px-3.5 text-xs font-medium text-text-muted hover:bg-surface-subtle hover:text-text sm:min-h-9"
+          >
+            History Calendar
+          </Link>
+          <Link
+            to="/analytics"
+            aria-current="page"
+            className="inline-flex min-h-11 items-center rounded-[6px] bg-primary px-3.5 text-xs font-medium text-primary-foreground sm:min-h-9"
+          >
+            Analytics &amp; Recap
+          </Link>
+        </div>
+
         {/* Range Selector Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
@@ -174,7 +236,7 @@ export function AnalyticsPage() {
                   aria-pressed={active}
                   onClick={() => setSelectedRange(opt.value)}
                   className={cn(
-                    'min-h-8 rounded-[6px] px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
+                    'min-h-11 rounded-[6px] px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer sm:min-h-9',
                     active
                       ? 'bg-primary text-primary-foreground'
                       : 'text-text-muted hover:bg-surface-subtle hover:text-text',
@@ -518,6 +580,58 @@ export function AnalyticsPage() {
                 </div>
               </CardContent>
             </Card>
+
+            {motivationEnabled ? (
+              <>
+                <WeeklyRecapCard
+                  weeklyStats={weeklyRecapStats}
+                  monthlyStats={monthlyRecapStats}
+                  streaks={streaks}
+                  displayName={profileQuery.data?.display_name ?? 'Member'}
+                  unlockedCount={unlockedKeys.size}
+                  activeChallenge={activeJoinedChallenge}
+                />
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Personal milestones</CardTitle>
+                    <CardDescription className="text-xs">
+                      Private milestones based on your actual logged prayers. Never ranked or
+                      shared automatically.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {MILESTONES.map((m) => {
+                        const unlocked = unlockedKeys.has(m.key)
+                        return (
+                          <li
+                            key={m.key}
+                            className={cn(
+                              'rounded-[var(--radius-control)] border p-3.5',
+                              unlocked
+                                ? 'border-primary/35 bg-primary-subtle/40'
+                                : 'border-border bg-surface-subtle/40',
+                            )}
+                          >
+                            <p className="text-sm font-semibold text-text">{m.title}</p>
+                            <p className="mt-0.5 text-xs text-text-muted">{m.description}</p>
+                            <p
+                              className={cn(
+                                'mt-2 text-[11px] font-medium',
+                                unlocked ? 'text-primary-text' : 'text-text-muted',
+                              )}
+                            >
+                              {unlocked ? 'Reached' : 'In progress'}
+                            </p>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </CardContent>
+                </Card>
+              </>
+            ) : null}
           </>
         )}
       </div>

@@ -32,15 +32,19 @@ export function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-dialog)] border border-border bg-surface p-6 text-text shadow-[var(--shadow-md)] focus:outline-none',
+          'fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom,0px))] text-text shadow-[var(--shadow-md)] focus:outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100%-2rem)] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-dialog)] sm:border sm:p-6',
           className,
         )}
         {...props}
       >
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-3 h-1 w-10 rounded-full bg-border-strong/50 sm:hidden"
+        />
         {children}
         <DialogPrimitive.Close
           aria-label="Close dialog"
-          className="absolute top-3.5 right-3.5 inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] text-text-muted transition-colors hover:bg-surface-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
+          className="absolute top-3 right-3 inline-flex size-11 items-center justify-center rounded-[var(--radius-control)] text-text-muted transition-colors hover:bg-surface-subtle hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring sm:top-3.5 sm:right-3.5 sm:size-9 cursor-pointer"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </DialogPrimitive.Close>
@@ -50,7 +54,7 @@ export function DialogContent({
 }
 
 export function DialogHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mb-4 space-y-1 pr-8', className)} {...props} />
+  return <div className={cn('mb-4 space-y-1 pr-10', className)} {...props} />
 }
 
 export function DialogTitle({
@@ -59,7 +63,7 @@ export function DialogTitle({
 }: ComponentProps<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
-      className={cn('text-lg font-semibold text-text', className)}
+      className={cn('text-base font-semibold text-text sm:text-lg', className)}
       {...props}
     />
   )
@@ -80,9 +84,8 @@ export function DialogDescription({
 export function DialogFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
+      className={cn('mt-5 flex flex-col-reverse gap-2 sm:mt-6 sm:flex-row sm:justify-end', className)}
       {...props}
     />
   )
 }
-

@@ -1,55 +1,51 @@
 # Namaz Together
 
-A free, non-commercial, English-only, desktop-first responsive Namaz tracking web application for friends and family. Built with privacy by default, granular opt-in community sharing, authoritative server-side security, and minimal modern neutral design.
+A free, non-commercial, English-only, mobile-first and desktop-responsive Namaz tracking web application (PWA) for friends and family. Built with privacy by default, independent opt-in sharing for Friends and Prayer Circles, background Web Push reminders, and server-enforced PostgreSQL security.
 
 ## Production Deployment
 
 - **Live Website:** https://namaz-together.vercel.app
 - **Repository:** https://github.com/tayabhayat/namaz-together *(private, branch `main`)*
-- **Hosting Stack (Free Tier, 3 Platforms Only):**
-  - **GitHub:** Private source repository & GitHub Actions CI
-  - **Supabase Free (`ap-south-1`, Mumbai):** Project `namaz-together` (`pidmgbtpexijdwrqxiuv`) — Auth (confirmation-free email/password), PostgreSQL + RLS (`migrations 001–010`), private `avatars` Storage bucket, `delete-account` Edge Function
-  - **Vercel Hobby:** Project `namaz-together` (`https://namaz-together.vercel.app`) — Vite static SPA, strict CSP/HSTS headers, SPA rewrites
+- **Hosting Stack ($0/month recurring, 3 Free-Tier Platforms Only):**
+  - **GitHub:** Private source repository and GitHub Actions CI (`.github/workflows/ci.yml`)
+  - **Supabase Free (`ap-south-1`, Mumbai):** Project `namaz-together` (`pidmgbtpexijdwrqxiuv`) running confirmation-free email/password Auth, PostgreSQL + RLS (`migrations 001–014`), `pg_cron` + `pg_net` push scheduler, private `avatars` Storage bucket, and `delete-account` + `push-dispatch` Edge Functions
+  - **Vercel Hobby:** Project `namaz-together` (`https://namaz-together.vercel.app`) serving the Vite static PWA, `/sw.js`, `/manifest.webmanifest`, strict CSP/HSTS headers, and SPA rewrites
 
-No custom SMTP, Brevo, Google Cloud, OAuth, SMS, or paid services are required.
+No custom SMTP, Brevo, Google Cloud, OAuth, SMS, or paid third-party services are required.
 
-## Core Capabilities
+## Core V2 Capabilities
 
-- **Simple Accounts & Open Registration:** Single-screen signup (`Full name`, `Email`, `Password` with show/hide toggle, `Terms & Privacy`) with immediate automatic sign-in, auto-generated unique username (editable in Settings), default Lahore/Asia/Karachi/Karachi/Hanafi settings, authenticated password change in Settings, and optional admin-controlled invite-only mode.
-- **Daily Prayer Tracking & Analytics:** Five daily prayers (`Fajr`, `Dhuhr`, `Asr`, `Maghrib`, `Isha`) with `prayed`, `missed`, `excused`, and neutral `unlogged` states; explicit IANA timezones; optimistic updates with rollback; monthly history calendar; personal streaks; Recharts analytics and 16-week activity map.
-- **Consent-First Community & Private Circles:** Alphabetic opt-in member directory, 6 independent privacy flags (all OFF by default) with instant revocation, follow/unfollow, bilateral blocking, supportive reactions, and invite-only prayer circles with ownership transfer and consent isolation.
-- **Prayer Timings, Challenges, Private Qaza & Reminders:** Adhan JS timing engine paired with authoritative PostgreSQL NOAA solar start-time enforcement inside `upsert_my_prayer`, next-prayer countdown, optional non-competitive challenges, strictly private Qaza ledger, and in-app notifications.
-- **Administration, Export & Account Deletion:** Aggregate-only admin moderation dashboard (`/admin`, admins have zero access to raw `prayer_logs` or `qaza_records`), JSON/CSV personal data export, verified account deletion (`request_account_deletion` + `delete-account` Edge Function), Privacy Policy (`/privacy`), and Terms of Use (`/terms`).
-
-## Prerequisites
-
-- Node.js 22 LTS (verified on `v22.22.2`) and npm 10
-- Git
-- Docker Engine usable **without sudo** (`id -nG` includes `docker`) for local Supabase
+- **Installable PWA & Mobile-First Ergonomics:** Standalone Web App Manifest (`Namaz Together` / `Namaz`), original vector mihrab-and-crescent icons (`192`, `512`, maskable, Apple Touch), safe service worker precaching only public shell assets (`/offline.html`, controlled update banner, automatic cache wipe on sign-out), five-tab mobile bottom navigation (`Today`, `Progress`, `Friends`, `Circles`, `More`), `>= 44px` mobile touch targets, bottom-sheet mobile dialogs, and safe-area support across `320px–1440px`.
+- **Simple Accounts & Open Registration:** Four-field signup (`Full name`, `Email`, `Password` with show/hide toggle, `Terms & Privacy`) with immediate sign-in, auto-generated unique username, Lahore/`Asia/Karachi`/Karachi/Hanafi defaults, authenticated password change in Settings, and optional admin invite-only mode.
+- **One-Tap Daily Prayer Tracking & Progress:** Five daily prayers (`Fajr`, `Dhuhr`, `Asr`, `Maghrib`, `Isha`) with `prayed`, `missed`, `excused`, whole-day excused helper, and neutral `unlogged` state; explicit IANA timezones; optimistic updates with rollback; monthly calendar; personal streaks; Recharts analytics, 16-week activity map, personal milestones, weekly recaps, and local PNG/WhatsApp progress share cards (`Weekly`, `Monthly`, `Milestones`, `Challenge`).
+- **Background Web Push Notifications:** RFC 8291/8292 VAPID Web Push via `push-dispatch` Edge Function + `pg_cron` minute scheduler. Supports prayer-time reminders, advance offsets (`5/10/15/30 min`), unlogged follow-ups, daily check-ins, circle invites, encouragement reactions, challenges, weekly recaps, quiet hours, multi-device management, test push, and shared-browser sign-out cleanup.
+- **Friends & Private Prayer Circles:** `Following` updates feed with supportive reactions (`MashaAllah`, `Dua`, `Keep going`, `Encouragement`), `Find Friends` opt-in member search, bilateral blocking, and private Prayer Circles with `Daily` / `Weekly` / `Monthly` progress views, independent per-circle sharing consent, WhatsApp invite links, and direct `@username` invitations.
+- **Administration, Export & Account Deletion:** Aggregate-only `/admin` dashboard (zero admin access to raw `prayer_logs` or `qaza_records`), runtime **Release & Notification Controls** (`admin_set_feature_flags`), JSON/CSV personal data export, and verified account deletion (`delete-account` Edge Function).
 
 ## Local Development
 
 ```bash
 npm ci
 npx supabase start        # local Supabase (127.0.0.1:54321-54323, confirmation-disabled auth)
-npx supabase status
-npm run dev               # http://localhost:5173/
+npm run dev               # http://127.0.0.1:5173/
 ```
 
-Configure `.env.local` (never committed):
+Configure `.env.local` (git-ignored):
 ```env
 VITE_SUPABASE_URL=http://127.0.0.1:54321
 VITE_SUPABASE_PUBLISHABLE_KEY=<local publishable key from supabase status>
+# Optional for local Web Push UI testing:
+# VITE_VAPID_PUBLIC_KEY=<base64url P-256 public key>
 ```
 
-## Future Updates & Deployment Workflow
+## Verification & Deployment Workflow
 
-Frontend deployments do **not** automatically apply database migrations. To ship future updates safely:
+1. Run local checks:
+   ```bash
+   npm run typecheck && npm run lint && npm run test && npm run test:integration && npm run build
+   npx playwright test --project=chromium --workers=1
+   ```
+2. Commit and push to `origin/main`, then verify GitHub Actions CI passes.
+3. Apply any new additive migrations (`015_...sql`) and Edge Function updates to `pidmgbtpexijdwrqxiuv`, deploy Vercel preview first, then promote/deploy production (`npx vercel --prod`) and unlink local Supabase CLI (`npx supabase unlink`).
 
-1. Make changes locally and verify against local Supabase.
-2. Run `npm run typecheck && npm run lint && npm run test && npm run build`.
-3. Commit cleanly and `git push origin main` (verify GitHub Actions CI passes).
-4. Verify the resulting Vercel production deployment (or run `npx vercel --prod` if deploying via CLI).
-5. If new forward-only migrations (`011_...sql`) were added, apply them separately using `npx supabase link --project-ref pidmgbtpexijdwrqxiuv`, `npx supabase db push --remote --dry-run`, `npx supabase db push --remote`, then immediately unlink (`rm -rf supabase/.temp`).
-
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/PRODUCTION_SETUP.md](docs/PRODUCTION_SETUP.md), and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for backup, rollback, and free-tier boundary details.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/PRODUCTION_SETUP.md](docs/PRODUCTION_SETUP.md), and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for push capacity estimates, backup, and rollback procedures.

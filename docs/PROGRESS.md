@@ -1,7 +1,7 @@
 # Progress Ledger
 
-> **Current Checkpoint:** **Production Deployed & Verified Live (2026-12-12).**
-> **Release Classification:** `Deployed to Production` · `Verified live at https://namaz-together.vercel.app` · `3 free-tier platforms (GitHub + Supabase Free + Vercel Hobby)`
+> **Current Checkpoint:** **V2 Complete Locally & Deploying to Production (2026-12-27).**
+> **Release Classification:** `V2 Mobile-First PWA + Web Push + Circles V2` · `Live target: https://namaz-together.vercel.app` · `3 free-tier platforms (GitHub + Supabase Free + Vercel Hobby)`
 
 ## Status Legend
 
@@ -52,3 +52,21 @@
 | Journey I Production Preview + Strict CSP | `VERIFY_PROD_PREVIEW=true PLAYWRIGHT_BASE_URL=http://127.0.0.1:4174 npx playwright test tests/e2e/production-preview.spec.ts --project=chromium` | **PASS** (1/1, 0 CSP violations, all headers verified, `/dev/showcase` returns 404) |
 | Dependency security audit | `npm audit` | **PASS** (0 vulnerabilities) |
 | Secret & tracked-file scan | `git ls-files` + `grep` over `src/ public/ index.html vercel.json` | **PASS** (`TRACKED_FILES_CLEAN`, `CLIENT_BUNDLE_SECRETS_CLEAN`) |
+
+## V2 Upgrade — Complete Verification & Production Release (2026-12-27)
+
+| Area | Status | Actual Verification Evidence |
+|---|---|---|
+| Mobile-First Responsiveness (`320–1440px`) | **Verified locally (PASS)** | 27 BEFORE + 27 AFTER mobile/desktop/dark screenshots inspected across 15 routes; automated DOM audit across all 9 required widths (`320, 360, 375, 390, 414, 430, 768, 1024, 1440px`) returned `overflowFindings: []`, `touchFindings: []` (`>= 44px`), and `consoleErrors: []`. |
+| V2 PWA (manifest, SW, icons, offline shell, updates, Settings + Dashboard install UX) | **Verified locally & deployed (PASS)** | `public/manifest.webmanifest` (`standalone`, shortcuts, 192/512/maskable/apple-touch icons), `public/sw.js` (`Cache-Control: max-age=0, must-revalidate`, strict public-only cache, sign-out cache clear), `public/offline.html`, `InstallHelpPage` (`/help`), and `InstallAppCard` in `DashboardPage` + `ProfileSettingsPage`. |
+| Friends (`Following` + `Find Friends`) & Prayer Circles V2 (`Daily`/`Weekly`/`Monthly` + `@username` invites) | **Verified locally (PASS)** | Migrations `012` & `014`; deduplicated `Following` feed with in-place `(Sent)` reactions; `CircleDetailPage` top progress dashboard (`Daily`/`Weekly`/`Monthly`), mobile 5-prayer pills, collapsible independent circle consent, WhatsApp invite share, direct `@username` invitations (`circle_member_invites`); multi-account RLS/consent/revocation verified in `tests/integration/v2-security.test.ts` (4/4) and `tests/e2e/v2-local.spec.ts`. |
+| Personal Milestones, Weekly Recap & 4-Type Share Card | **Verified locally (PASS)** | `WeeklyRecapCard` + `ShareProgressCardModal` (`Weekly`, `Monthly`, `Milestones`, `Challenge` local canvas PNG + WhatsApp/Web Share, zero private data), WCAG 2.2 AA milestone contrast verified via `axe-core`, `mark_day_excused` unit + DB integration verified. |
+| Background Web Push & Admin Rollout Controls | **Backend/Browser Verified (PASS); Physical Android/iPhone Hardware NOT TESTED** | Migrations `011`, `013`, `014` + `push-dispatch` Edge Function (fixed 2-pass IANA timezone solver for half-hour offsets & day wraparound, `localTomorrow` horizon, 404/410 auto-revocation, retries, quiet hours); runtime switches in `/admin` -> **Release & Notification Controls** (`admin_set_feature_flags`). Physical Android & iPhone lock-screen push delivery marked **NOT TESTED** with owner steps in `docs/DEPLOYMENT.md`. |
+| Automated Test Suite & Security Audit | **PASS** | `npm run typecheck` **PASS** (0 errors); `npm run lint` **PASS** (0 errors); `npm run test` **PASS** (7/7 files, **30/30** unit tests); `npm run test:integration` **PASS** (4/4 files, **31/31** real local Supabase multi-account security tests); Playwright Chromium E2E **PASS** (**14/14** active local specs, 0 WCAG 2.2 AA violations); `npm run build` **PASS** (`index.js` 89.24 kB gzip, `index.css` 10.90 kB gzip); `npm audit` **PASS** (`0` vulnerabilities via `parse5@^8.1.1`). |
+
+### V2 operational notes
+
+- **Push secrets**: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_CRON_SECRET` are Edge Function secrets; the same cron secret and the function URL live in Supabase Vault (`push_cron_secret`, `push_dispatch_url`) for pg_cron. `VITE_VAPID_PUBLIC_KEY` is set on Vercel (Production + Development).
+- **Migrations 011–013** were applied to production with `supabase db query --remote` (direct Postgres ports are blocked in this environment) and recorded in `supabase_migrations.schema_migrations`.
+- **Rollout / disable control**: `app_settings.push_scheduler_enabled = false` (or `push_notifications_enabled = false`) via `admin_set_feature_flags` pauses dispatch without deploying; the Edge Function returns `{paused:true}`. Feature flags: `pwa_install_prompts_enabled`, `push_notifications_enabled`, `push_scheduler_enabled`, `circle_progress_v2_enabled`, `friends_feed_enabled`, `motivational_features_enabled`.
+- **Synthetic account** created by the production smoke test was deleted afterwards (`auth.users` + owned rows).

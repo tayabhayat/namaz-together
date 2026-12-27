@@ -122,14 +122,14 @@ export function PrivacySettingsPage() {
         <nav aria-label="Settings sections" className="flex gap-6 border-b border-border">
           <Link
             to="/settings"
-            className="border-b-2 border-transparent pb-2.5 text-sm font-medium text-text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
+            className="inline-flex min-h-11 items-center border-b-2 border-transparent px-1 pb-2 pt-2 text-sm font-medium text-text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
           >
             Profile &amp; Prayer Defaults
           </Link>
           <Link
             to="/settings/privacy"
             aria-current="page"
-            className="border-b-2 border-primary pb-2.5 text-sm font-medium text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
+            className="inline-flex min-h-11 items-center border-b-2 border-primary px-1 pb-2 pt-2 text-sm font-medium text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
           >
             Privacy &amp; Sharing
           </Link>

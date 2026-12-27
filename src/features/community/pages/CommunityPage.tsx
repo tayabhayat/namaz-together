@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Search, UserCheck, UserPlus, Users, Volume2 } from 'lucide-react'
+import { Heart, Search, UserCheck, UserPlus, Users, Volume2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
@@ -17,21 +17,28 @@ import {
   listMyBlocks,
   listMyFollowing,
   listMyReceivedReactions,
+  sendReaction,
   unblockMember,
   unfollowMember,
 } from '@/features/community/api'
 import { MemberAvatar } from '@/features/community/components/MemberAvatar'
 import { SharedProgressView } from '@/features/community/components/SharedProgressView'
-import { REACTION_LABELS, type DirectoryMember } from '@/features/community/types'
+import {
+  hasAnySharedProgress,
+  REACTION_LABELS,
+  type DirectoryMember,
+  type ReactionKind,
+} from '@/features/community/types'
 import {
   getLocalDateInTimeZone,
   resolveTimeZone,
 } from '@/features/prayers/domain/date-utils'
+import { fetchFeatureFlags } from '@/features/pwa/feature-flags'
 import { cn } from '@/lib/cn'
 import { toSafeErrorMessage } from '@/lib/errors'
 import { getSupabaseClient } from '@/lib/supabase'
 
-type TabKey = 'directory' | 'following' | 'blocked'
+type TabKey = 'following' | 'find' | 'blocked'
 
 interface AnnouncementRow {
   id: string
@@ -47,16 +54,25 @@ async function fetchAnnouncements(): Promise<AnnouncementRow[]> {
   return (data ?? []) as AnnouncementRow[]
 }
 
+const QUICK_REACTIONS: ReactionKind[] = ['mashallah', 'dua', 'keep_going', 'encouragement']
+
 export function CommunityPage() {
   const qc = useQueryClient()
   const settingsQuery = useQuery({ queryKey: ['my-settings'], queryFn: fetchMySettings })
+  const flagsQuery = useQuery({
+    queryKey: ['feature-flags'],
+    queryFn: fetchFeatureFlags,
+    staleTime: 120_000,
+  })
   const timeZone = resolveTimeZone(settingsQuery.data?.timezone)
   const today = useMemo(() => getLocalDateInTimeZone(new Date(), timeZone), [timeZone])
 
-  const [activeTab, setActiveTab] = useState<TabKey>('directory')
+  const [activeTab, setActiveTab] = useState<TabKey>('following')
   const [searchInput, setSearchInput] = useState('')
   const [cursorHistory, setCursorHistory] = useState<(string | null)[]>([null])
   const [busyUser, setBusyUser] = useState<string | null>(null)
+  const [sendingReaction, setSendingReaction] = useState<string | null>(null)
+  const [sentReactions, setSentReactions] = useState<Record<string, boolean>>({})
 
   const currentCursor = cursorHistory[cursorHistory.length - 1] ?? null
   const normalizedSearch = searchInput.trim().slice(0, 64)
@@ -70,7 +86,7 @@ export function CommunityPage() {
         cursorUsername: currentCursor,
         limit: 20,
       }),
-    enabled: activeTab === 'directory',
+    enabled: activeTab === 'find',
   })
 
   const followingQuery = useQuery({
@@ -95,6 +111,8 @@ export function CommunityPage() {
     queryFn: fetchAnnouncements,
   })
 
+  const feedEnabled = flagsQuery.data?.friends_feed_enabled ?? true
+
   async function handleToggleFollow(member: DirectoryMember) {
     setBusyUser(member.username)
     try {
@@ -107,10 +125,26 @@ export function CommunityPage() {
       }
       await qc.invalidateQueries({ queryKey: ['community-directory'] })
       await qc.invalidateQueries({ queryKey: ['community-following'] })
+      await qc.invalidateQueries({ queryKey: ['friends-activity-feed'] })
     } catch (err) {
       toast.error(toSafeErrorMessage(err))
     } finally {
       setBusyUser(null)
+    }
+  }
+
+  async function handleQuickReaction(username: string, kind: ReactionKind) {
+    const key = `${username}:${kind}`
+    if (sentReactions[key]) return
+    setSendingReaction(key)
+    try {
+      await sendReaction({ recipientUsername: username, localDate: today, kind })
+      setSentReactions((prev) => ({ ...prev, [key]: true }))
+      toast.success(`Sent ${REACTION_LABELS[kind]} to @${username}`)
+    } catch (err) {
+      toast.error(toSafeErrorMessage(err))
+    } finally {
+      setSendingReaction(null)
     }
   }
 
@@ -128,15 +162,15 @@ export function CommunityPage() {
     }
   }
 
-  const members = activeTab === 'directory' ? (directoryQuery.data ?? []) : (followingQuery.data ?? [])
-  const hasMore = activeTab === 'directory' && members.length === 20
+  const members = activeTab === 'find' ? (directoryQuery.data ?? []) : (followingQuery.data ?? [])
+  const hasMore = activeTab === 'find' && members.length === 20
 
   return (
     <AppShell
-      title="Community"
-      subtitle="Members who opted into the directory, listed alphabetically."
+      title="Friends"
+      subtitle="Consented progress from friends you follow, plus Find Friends for opted-in members."
     >
-      <div className="space-y-6">
+      <div className="space-y-5">
         {(announcementsQuery.data?.length ?? 0) > 0 ? (
           <section aria-label="Community announcements" className="space-y-2.5">
             {announcementsQuery.data?.slice(0, 2).map((ann) => (
@@ -154,17 +188,17 @@ export function CommunityPage() {
           </section>
         ) : null}
 
-        {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Touch-friendly Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div
             role="tablist"
-            aria-label="Community views"
-            className="inline-flex rounded-[var(--radius-control)] border border-border bg-surface p-1"
+            aria-label="Friends views"
+            className="flex max-w-full overflow-x-auto rounded-[var(--radius-control)] border border-border bg-surface p-1"
           >
             {(
               [
-                ['directory', 'Directory'],
                 ['following', 'Following'],
+                ['find', 'Find Friends'],
                 ['blocked', 'Blocked'],
               ] as const
             ).map(([key, label]) => (
@@ -175,7 +209,7 @@ export function CommunityPage() {
                 aria-selected={activeTab === key}
                 onClick={() => setActiveTab(key)}
                 className={cn(
-                  'min-h-8 rounded-[6px] px-3.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
+                  'min-h-11 shrink-0 rounded-[6px] px-3.5 text-xs font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring sm:min-h-9 cursor-pointer',
                   activeTab === key
                     ? 'bg-primary text-primary-foreground'
                     : 'text-text-muted hover:bg-surface-subtle hover:text-text',
@@ -190,19 +224,18 @@ export function CommunityPage() {
             <Button asChild variant="outline" size="sm">
               <Link to="/circles">
                 <Users className="h-4 w-4" aria-hidden="true" />
-                Private Circles
+                Prayer Circles
               </Link>
             </Button>
             <Button asChild variant="outline" size="sm">
-              <Link to="/settings/privacy">Sharing Preferences</Link>
+              <Link to="/settings/privacy">Sharing</Link>
             </Button>
           </div>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-          {/* Directory / Following / Blocked */}
           <div className="space-y-4 lg:col-span-8">
-            {activeTab === 'directory' ? (
+            {activeTab === 'find' ? (
               <div className="relative">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-text-muted"
@@ -210,9 +243,11 @@ export function CommunityPage() {
                 />
                 <Input
                   aria-label="Search registered members by name or username"
-                  placeholder="Search by display name or @username"
+                  placeholder="Find friends by display name or @username…"
                   value={searchInput}
                   maxLength={64}
+                  autoComplete="off"
+                  spellCheck={false}
                   onChange={(e) => {
                     setSearchInput(e.target.value)
                     setCursorHistory([null])
@@ -240,7 +275,7 @@ export function CommunityPage() {
                   {blocksQuery.data?.map((b) => (
                     <div
                       key={b.username}
-                      className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5"
                     >
                       <div>
                         <p className="text-sm font-medium text-text">{b.display_name}</p>
@@ -259,18 +294,16 @@ export function CommunityPage() {
                   ))}
                 </div>
               )
-            ) : (activeTab === 'directory' ? directoryQuery.isLoading : followingQuery.isLoading) ? (
+            ) : (activeTab === 'find' ? directoryQuery.isLoading : followingQuery.isLoading) ? (
               <div className="space-y-3">
                 <Skeleton className="h-24 w-full" />
                 <Skeleton className="h-24 w-full" />
               </div>
-            ) : (activeTab === 'directory' ? directoryQuery.isError : followingQuery.isError) ? (
+            ) : (activeTab === 'find' ? directoryQuery.isError : followingQuery.isError) ? (
               <ErrorState
-                description="Couldn't load community members right now."
+                description="Couldn't load members right now."
                 onRetry={() =>
-                  void (activeTab === 'directory'
-                    ? directoryQuery.refetch()
-                    : followingQuery.refetch())
+                  void (activeTab === 'find' ? directoryQuery.refetch() : followingQuery.refetch())
                 }
               />
             ) : members.length === 0 ? (
@@ -280,71 +313,115 @@ export function CommunityPage() {
                     ? "You're not following anyone yet"
                     : normalizedSearch
                       ? 'No matching members'
-                      : 'No members in the directory yet'
+                      : 'No members in Find Friends yet'
                 }
                 description={
                   activeTab === 'following'
-                    ? 'Follow friends or family from the directory to see the updates they choose to share.'
+                    ? 'Switch to Find Friends to follow family or friends who opted into discovery.'
                     : 'Only active members who turn on directory visibility appear here.'
+                }
+                action={
+                  activeTab === 'following' ? (
+                    <Button type="button" size="sm" onClick={() => setActiveTab('find')}>
+                      Find Friends
+                    </Button>
+                  ) : undefined
                 }
               />
             ) : (
-              <>
+              <section aria-label={activeTab === 'following' ? 'Following feed' : 'Find Friends'}>
                 <ul className="divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface">
-                  {members.map((member) => (
-                    <li key={member.username} className="space-y-3 p-4 sm:p-5">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <Link
-                          to={`/u/${encodeURIComponent(member.username)}`}
-                          className="flex min-w-0 items-center gap-3 rounded-[var(--radius-control)] focus-visible:outline-2 focus-visible:outline-focus-ring"
-                        >
-                          <MemberAvatar
-                            avatarPath={member.avatar_path}
-                            displayName={member.display_name}
-                          />
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-text hover:underline">
-                              {member.display_name}
-                            </p>
-                            <p className="truncate text-xs text-text-muted">@{member.username}</p>
-                          </div>
-                        </Link>
-
-                        <div className="flex items-center gap-2">
-                          <Button asChild variant="ghost" size="sm">
-                            <Link to={`/u/${encodeURIComponent(member.username)}`}>
-                              View profile
-                            </Link>
-                          </Button>
-                          <Button
-                            type="button"
-                            variant={member.is_following ? 'secondary' : 'outline'}
-                            size="sm"
-                            disabled={busyUser === member.username}
-                            onClick={() => void handleToggleFollow(member)}
+                  {members.map((member) => {
+                    const memberSharesAny = hasAnySharedProgress(member.shared_progress)
+                    return (
+                      <li key={member.username} className="space-y-3 p-4 sm:p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <Link
+                            to={`/u/${encodeURIComponent(member.username)}`}
+                            className="flex min-h-11 min-w-0 items-center gap-3 rounded-[var(--radius-control)] focus-visible:outline-2 focus-visible:outline-focus-ring"
                           >
-                            {member.is_following ? (
-                              <>
-                                <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                                Following
-                              </>
-                            ) : (
-                              <>
-                                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                                Follow
-                              </>
-                            )}
-                          </Button>
-                        </div>
-                      </div>
+                            <MemberAvatar
+                              avatarPath={member.avatar_path}
+                              displayName={member.display_name}
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-text hover:underline">
+                                {member.display_name}
+                              </p>
+                              <p className="truncate text-xs text-text-muted">@{member.username}</p>
+                            </div>
+                          </Link>
 
-                      <SharedProgressView progress={member.shared_progress} compact />
-                    </li>
-                  ))}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button asChild variant="ghost" size="sm">
+                              <Link to={`/u/${encodeURIComponent(member.username)}`}>
+                                View profile
+                              </Link>
+                            </Button>
+                            <Button
+                              type="button"
+                              variant={member.is_following ? 'secondary' : 'outline'}
+                              size="sm"
+                              disabled={busyUser === member.username}
+                              onClick={() => void handleToggleFollow(member)}
+                            >
+                              {member.is_following ? (
+                                <>
+                                  <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Following
+                                </>
+                              ) : (
+                                <>
+                                  <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                                  Follow
+                                </>
+                              )}
+                            </Button>
+                          </div>
+                        </div>
+
+                        {feedEnabled || activeTab === 'find' ? (
+                          <SharedProgressView progress={member.shared_progress} compact />
+                        ) : null}
+
+                        {activeTab === 'following' && feedEnabled && memberSharesAny ? (
+                          <div
+                            role="group"
+                            aria-label={`Send encouragement to ${member.display_name}`}
+                            className="flex flex-wrap items-center gap-1.5 pt-0.5"
+                          >
+                            {QUICK_REACTIONS.map((kind) => {
+                              const reactionKey = `${member.username}:${kind}`
+                              const alreadySent = Boolean(sentReactions[reactionKey])
+                              return (
+                                <Button
+                                  key={kind}
+                                  type="button"
+                                  variant={alreadySent ? 'secondary' : 'outline'}
+                                  size="sm"
+                                  disabled={alreadySent || sendingReaction === reactionKey}
+                                  onClick={() => void handleQuickReaction(member.username, kind)}
+                                  className="text-xs"
+                                >
+                                  <Heart
+                                    className="h-3.5 w-3.5 text-primary-text"
+                                    aria-hidden="true"
+                                  />
+                                  {alreadySent
+                                    ? `${REACTION_LABELS[kind]} (Sent)`
+                                    : REACTION_LABELS[kind]}
+                                </Button>
+                              )
+                            })}
+                          </div>
+                        ) : null}
+                      </li>
+                    )
+                  })}
                 </ul>
 
-                {activeTab === 'directory' && (cursorHistory.length > 1 || hasMore) ? (
-                  <div className="flex items-center justify-between pt-2">
+                {activeTab === 'find' && (cursorHistory.length > 1 || hasMore) ? (
+                  <div className="flex items-center justify-between pt-3">
                     <Button
                       type="button"
                       variant="outline"
@@ -368,7 +445,7 @@ export function CommunityPage() {
                     </Button>
                   </div>
                 ) : null}
-              </>
+              </section>
             )}
           </div>
 

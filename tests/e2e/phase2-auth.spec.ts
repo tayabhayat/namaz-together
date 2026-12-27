@@ -91,6 +91,7 @@ test('simple open registration without email confirmation/OTP/onboarding -> imme
 
     // Verify /invite#t=... still strips fragment token safely for optional invite-only mode
     await page.getByRole('button', { name: /Sign out/i }).click()
+    await expect(page).toHaveURL(/\/login/)
     await page.goto('/invite#t=synthetic_fragment_token_123456', { waitUntil: 'networkidle' })
     expect(page.url()).not.toContain('synthetic_fragment_token_123456')
     await expect(page.getByLabel(/Invitation code/i)).toHaveValue('synthetic_fragment_token_123456')

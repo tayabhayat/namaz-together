@@ -47,6 +47,7 @@ import {
   MADHABS,
   usernameSchema,
 } from '@/features/auth/schemas'
+import { InstallAppCard } from '@/features/pwa/components/InstallAppCard'
 import { toSafeErrorMessage } from '@/lib/errors'
 import { clearSensitiveCaches } from '@/lib/query-client'
 import { getSupabaseClient } from '@/lib/supabase'
@@ -319,13 +320,13 @@ export function ProfileSettingsPage() {
           <Link
             to="/settings"
             aria-current="page"
-            className="border-b-2 border-primary pb-2.5 text-sm font-medium text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
+            className="inline-flex min-h-11 items-center border-b-2 border-primary px-1 pb-2 pt-2 text-sm font-medium text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
           >
             Profile &amp; Prayer Defaults
           </Link>
           <Link
             to="/settings/privacy"
-            className="border-b-2 border-transparent pb-2.5 text-sm font-medium text-text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
+            className="inline-flex min-h-11 items-center border-b-2 border-transparent px-1 pb-2 pt-2 text-sm font-medium text-text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring"
           >
             Privacy &amp; Sharing
           </Link>
@@ -524,7 +525,7 @@ export function ProfileSettingsPage() {
                     type="button"
                     aria-pressed={showPasswords}
                     onClick={() => setShowPasswords((prev) => !prev)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border border-border bg-surface-subtle px-3 text-xs font-medium text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] border border-border bg-surface-subtle px-3 text-xs font-medium text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer sm:h-9 sm:min-h-9"
                   >
                     {showPasswords ? (
                       <>
@@ -583,6 +584,11 @@ export function ProfileSettingsPage() {
                 </CardFooter>
               </form>
             </Card>
+
+            {/* App Installation */}
+            <div className="lg:col-span-2">
+              <InstallAppCard compact />
+            </div>
 
             {/* Personal Data Export & Account Deletion */}
             <Card className="lg:col-span-2">

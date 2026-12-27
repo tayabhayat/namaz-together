@@ -1,9 +1,17 @@
 import type { HTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 
-export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
+export function Table({
+  className,
+  'aria-label': ariaLabel = 'Data table',
+  ...props
+}: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="w-full overflow-x-auto rounded-[var(--radius-control)] border border-border">
+    <div
+      role="region"
+      aria-label={ariaLabel}
+      className="w-full overflow-x-auto rounded-[var(--radius-control)] border border-border"
+    >
       <table className={cn('w-full border-collapse text-left text-sm', className)} {...props} />
     </div>
   )
@@ -30,12 +38,12 @@ export function TableHead({ className, ...props }: ThHTMLAttributes<HTMLTableCel
   return (
     <th
       scope="col"
-      className={cn('px-4 py-2.5 text-xs font-medium text-text-muted', className)}
+      className={cn('px-3.5 py-2.5 text-xs font-medium whitespace-nowrap text-text-muted sm:px-4', className)}
       {...props}
     />
   )
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-4 py-3 text-sm text-text', className)} {...props} />
+  return <td className={cn('px-3.5 py-3 text-sm text-text sm:px-4', className)} {...props} />
 }

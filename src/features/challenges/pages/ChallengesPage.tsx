@@ -39,6 +39,13 @@ export function ChallengesPage() {
   const [creating, setCreating] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
 
+  function applyTemplate(days: number, label: string, desc: string) {
+    setTitle(label)
+    setDescription(desc)
+    setStartDate(today)
+    setEndDate(addDays(today, days - 1))
+  }
+
   async function handleCreate(e: FormEvent) {
     e.preventDefault()
     if (title.trim().length < 3) {
@@ -84,7 +91,39 @@ export function ChallengesPage() {
     >
       <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
         {/* Primary: Active Challenges List */}
-        <section aria-labelledby="challenges-list-heading" className="space-y-3 lg:col-span-7">
+        <section aria-labelledby="challenges-list-heading" className="space-y-4 lg:col-span-7">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-text-muted">Quick templates:</span>
+            {[
+              {
+                days: 7,
+                label: '7-day consistency challenge',
+                desc: 'Log your daily prayers for 7 days. Exempt days remain neutral.',
+              },
+              {
+                days: 14,
+                label: '14-day consistency challenge',
+                desc: 'Two weeks of steady prayer logging.',
+              },
+              {
+                days: 30,
+                label: '30-day consistency challenge',
+                desc: 'Build a full month of consistent prayer tracking.',
+              },
+            ].map((tpl) => (
+              <Button
+                key={tpl.days}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => applyTemplate(tpl.days, tpl.label, tpl.desc)}
+                className="text-xs"
+              >
+                {tpl.days}-day
+              </Button>
+            ))}
+          </div>
+
           <h2 id="challenges-list-heading" className="text-sm font-semibold text-text">
             Active Challenges
           </h2>

@@ -11,6 +11,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState, ErrorState } from '@/components/ui/states'
+import { Switch } from '@/components/ui/switch'
 import {
   Table,
   TableBody,
@@ -31,10 +32,12 @@ import {
   adminPublishAnnouncement,
   adminResolveReport,
   adminRevokeInvite,
+  adminSetFeatureFlags,
   adminSetMembershipStatus,
   adminSetRegistrationMode,
 } from '@/features/admin/api'
 import { useAuth } from '@/features/auth/auth-context'
+import { fetchFeatureFlags, type AppFeatureFlags } from '@/features/pwa/feature-flags'
 import { toSafeErrorMessage } from '@/lib/errors'
 
 export function AdminPage() {
@@ -78,6 +81,11 @@ export function AdminPage() {
     queryFn: adminListAuditLogs,
     enabled: isAdmin,
   })
+  const flagsQuery = useQuery({
+    queryKey: ['feature-flags'],
+    queryFn: fetchFeatureFlags,
+    enabled: isAdmin,
+  })
 
   if (!isAdmin) {
     return (
@@ -105,7 +113,21 @@ export function AdminPage() {
       qc.invalidateQueries({ queryKey: ['admin-announcements'] }),
       qc.invalidateQueries({ queryKey: ['admin-audit'] }),
       qc.invalidateQueries({ queryKey: ['community-announcements'] }),
+      qc.invalidateQueries({ queryKey: ['feature-flags'] }),
     ])
+  }
+
+  async function handleToggleFeatureFlag(key: keyof AppFeatureFlags, value: boolean) {
+    setBusy(true)
+    try {
+      await adminSetFeatureFlags({ [key]: value })
+      await refreshAll()
+      toast.success(`Updated ${key.replaceAll('_', ' ')}`)
+    } catch (err) {
+      toast.error(toSafeErrorMessage(err))
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function handleToggleRegistrationMode() {
@@ -365,6 +387,83 @@ export function AdminPage() {
           </Card>
         </div>
 
+        {/* Runtime Release & Notification Rollout Controls */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Release &amp; Notification Controls</CardTitle>
+            <CardDescription className="text-xs">
+              Pause background push dispatch or toggle V2 feature rollouts immediately without
+              redeploying.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {flagsQuery.isLoading ? (
+              <Skeleton className="h-24 w-full" />
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {(
+                  [
+                    {
+                      key: 'push_scheduler_enabled',
+                      label: 'Background push scheduler',
+                      desc: 'Allow pg_cron + Edge Function push dispatch.',
+                    },
+                    {
+                      key: 'push_notifications_enabled',
+                      label: 'Push device registration',
+                      desc: 'Allow members to subscribe browsers to Web Push.',
+                    },
+                    {
+                      key: 'pwa_install_prompts_enabled',
+                      label: 'PWA install prompts',
+                      desc: 'Show optional Home Screen install card.',
+                    },
+                    {
+                      key: 'circle_progress_v2_enabled',
+                      label: 'Circle progress dashboard',
+                      desc: 'Daily, weekly, and monthly circle progress views.',
+                    },
+                    {
+                      key: 'friends_feed_enabled',
+                      label: 'Friends updates feed',
+                      desc: 'Consented updates and supportive reactions.',
+                    },
+                    {
+                      key: 'motivational_features_enabled',
+                      label: 'Recaps & milestones',
+                      desc: 'Weekly personal recaps, milestones, and share cards.',
+                    },
+                  ] as const
+                ).map((item) => {
+                  const checked = flagsQuery.data?.[item.key] ?? true
+                  return (
+                    <div
+                      key={item.key}
+                      className="flex items-start justify-between gap-3 rounded-[var(--radius-control)] border border-border bg-surface-subtle/50 p-3"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <label
+                          htmlFor={`flag-${item.key}`}
+                          className="text-xs font-semibold text-text cursor-pointer"
+                        >
+                          {item.label}
+                        </label>
+                        <p className="text-[11px] text-text-muted">{item.desc}</p>
+                      </div>
+                      <Switch
+                        id={`flag-${item.key}`}
+                        checked={checked}
+                        disabled={busy}
+                        onCheckedChange={(v) => void handleToggleFeatureFlag(item.key, v)}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Member Management */}
         <Card>
           <CardHeader>
@@ -380,7 +479,7 @@ export function AdminPage() {
                 placeholder="Filter by username or name"
                 value={memberSearch}
                 onChange={(e) => setMemberSearch(e.target.value)}
-                className="w-60"
+                className="w-full sm:w-60"
               />
             </div>
           </CardHeader>

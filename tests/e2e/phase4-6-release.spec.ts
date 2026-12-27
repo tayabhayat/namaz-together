@@ -223,9 +223,10 @@ test('Phases 4–6 complete release E2E: community, circles, prayer times, chall
       await page.setViewportSize({ width: 1440, height: 900 })
     }
 
-    // 4. Community Directory & Member Profile + Supportive Reaction
+    // 4. Friends (Find Friends & Member Profile + Supportive Reaction)
     await page.goto('/community', { waitUntil: 'networkidle' })
-    await expect(page.getByRole('heading', { level: 1, name: 'Community' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Friends' })).toBeVisible()
+    await page.getByRole('tab', { name: 'Find Friends' }).click()
     await page.getByRole('textbox', { name: /Search registered members/i }).fill(memberB.username)
     await expect(page.getByText('Usman Farooq')).toBeVisible()
     // Member A is NOT directory-visible, so must not appear

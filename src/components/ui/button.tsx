@@ -18,10 +18,10 @@ const buttonVariants = cva(
         danger: 'bg-danger text-danger-foreground hover:bg-danger-hover',
       },
       size: {
-        sm: 'h-9 px-3 text-sm',
-        md: 'h-11 px-4 text-sm',
-        lg: 'h-12 px-5 text-base',
-        icon: 'h-11 w-11',
+        sm: 'min-h-11 px-3.5 text-sm sm:min-h-9 sm:h-9 sm:px-3',
+        md: 'min-h-11 px-4 text-sm',
+        lg: 'min-h-12 px-5 text-base',
+        icon: 'size-11',
       },
     },
     defaultVariants: {

@@ -1,23 +1,23 @@
 # Known Limitations & Honest Platform Boundaries
 
-This document transparently records accepted product trade-offs, operational details, and free-tier platform boundaries for the live release at **https://namaz-together.vercel.app**.
+This document records accepted product trade-offs, device behavior boundaries, and free-tier hosting limits for Namaz Together V2 at **https://namaz-together.vercel.app**.
 
-## 1. Accepted Initial-Release Authentication Trade-Offs (Owner-Approved)
+## 1. Accepted Authentication Trade-Offs (Owner-Approved)
 
-- **No Independent Email Verification:** By owner decision for this small, free, friends-and-family web app, hosted Supabase email/password Auth runs with email confirmation disabled (`enable_confirmations = false`). Registered email addresses act as sign-in credentials rather than independently verified identities. All database authorization and ownership checks rely authoritatively on authenticated account UUIDs (`auth.uid()`).
-- **No Automated Email Password Recovery:** Because no external SMTP/Brevo email provider is connected in the initial release, email-based "Forgot Password" reset is hidden/disabled. Authenticated users can securely change their password anytime from **Profile & Settings** after confirming their current password.
-- **Google OAuth Disabled:** Google OAuth (and other external identity-linking providers) remain disabled and must not be enabled while email confirmation is OFF without first re-enabling email verification and auditing Supabase automatic identity-linking security.
+- **No Independent Email Verification:** Hosted Supabase email/password Auth runs with email confirmation disabled (`enable_confirmations = false`) for this free friends-and-family web app. Email addresses act as sign-in identifiers rather than verified addresses; all authorization relies on `auth.uid()` UUIDs.
+- **No Automated Email Password Recovery:** Because no external SMTP service is connected, unauthenticated email password reset is hidden. Signed-in users can change their password anytime in **Profile & Settings** after reauthenticating with their current password.
+- **Google OAuth Disabled:** External OAuth identity providers remain disabled while email confirmation is turned off.
 
-## 2. Deployment & CI Boundaries
+## 2. PWA & Mobile Push Notification Boundaries
 
-- **Vercel Automatic GitHub Push Connection:** The Vercel CLI (`vercel git connect`) returned HTTP 400 (`You need to add a Login Connection to your GitHub account first`) for CLI account `tayabhayat36-5821`, so `namaz-together` currently deploys cleanly via `npx vercel --prod`. To enable automatic deploys on every GitHub `main` push, connect `tayabhayat/namaz-together` directly in **https://vercel.com/idiot2/namaz-together/settings/git**.
-- **Manual Database Migrations:** Frontend deployments on Vercel do not automatically apply SQL migrations. Future schema migrations must be pushed explicitly via `npx supabase db push --remote` (after dry-run review) followed by `npx supabase unlink`.
-- **WebKit Local Host Library Constraint:** Chromium and Firefox E2E tests passed locally; WebKit could not launch on the local Fedora host due to missing root-level `libicu74`/`libjpeg-turbo8` libraries.
+- **iPhone / iPad Requires Home Screen Installation (iOS 16.4+):** Apple restricts Web Push on iOS and iPadOS to web apps added to the Home Screen from Safari (`Share -> Add to Home Screen`) and opened in standalone mode. Regular Safari tabs on iOS cannot subscribe to Web Push; the app detects this state and displays step-by-step installation instructions.
+- **Best-Effort Delivery & OS Battery Management:** Web Push delivery relies on browser push services (FCM on Android/Chromium, APNs on iOS/macOS, Mozilla Autopush on Firefox) and a 1-minute `pg_cron` dispatch cycle. Focus modes, Do Not Disturb, aggressive Android OEM battery optimization, expired push endpoints, or lack of internet connectivity can delay or suppress notifications.
+- **Physical Mobile Hardware Testing Not Performed in CI:** Headless Chromium tests verify manifest validity, service worker registration, VAPID key wiring, device subscription/revocation RPCs, and Edge Function authorization, but actual lock-screen push arrival on physical Android phones and physical iPhones has **NOT** been tested from this server environment. Follow the 4-step owner verification checklist in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- **Offline Prayer Writes Disabled by Design:** While offline, the service worker serves the cached public app shell and `/offline.html` fallback, and prayer write controls are disabled with a clear offline banner rather than queueing unauthenticated local mutations on shared devices.
 
-## 3. Product & Free-Tier Platform Boundaries
+## 3. Free-Tier Hosting & Operational Boundaries
 
-- **Supabase Free Tier ($0/month):** 500 MB database, 50,000 MAUs, 1 GB storage, 500k Edge Function invocations/month, 5 GB egress/month, 1-day log retention, **auto-pauses after 7 days of inactivity** (data preserved; unpause from Supabase Dashboard), and no automated PITR backups (mitigated via periodic owner `pg_dump` backups in `docs/DEPLOYMENT.md`).
-- **Vercel Hobby ($0/month):** Strictly non-commercial personal use, 100 GB Fast Data Transfer/month, 1M CDN requests, 100 deployments/day, 1 concurrent build.
-- **Browser Prayer Reminders (Open-Tab Best Effort):** In-site and optional browser notifications operate while the site is open; delivery is not guaranteed when the browser tab is closed.
-- **Astronomical Prayer Estimates:** Client Adhan JS and server PostgreSQL NOAA calculations agree within `<= 5` minutes; local mosque schedules may differ slightly, and the app is not a religious ruling.
-- **Consent Revocation Recall:** Revoking a sharing preference takes effect immediately on subsequent server requests and clears local caches, but previously viewed or screenshotted information cannot be recalled.
+- **Supabase Free Tier ($0/month):** 500 MB database, 50,000 MAUs, 1 GB storage, 500k Edge Function invocations/month, 5 GB egress/month, 1-day log retention, and no automated PITR backups (use periodic `pg_dump` backups in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)). Minute-level `pg_cron` dispatch uses ~43,200 base invocations/month (~8.6% of quota) and scales comfortably through ~100–500 active push users before batch/retention tuning is needed.
+- **Vercel Hobby ($0/month):** Non-commercial personal use, 100 GB Fast Data Transfer/month, 1M CDN requests. Automatic GitHub push deployments require linking `tayabhayat/namaz-together` in Vercel Project Settings -> Git; CLI deployments via `npx vercel --prod` work directly.
+- **Manual Additive SQL Migrations:** Vercel deployments do not run database migrations automatically. Apply new forward-only migrations explicitly to `pidmgbtpexijdwrqxiuv` and unlink the local CLI afterward.
+- **Astronomical Prayer Estimates & Consent Recall:** Client Adhan JS and server PostgreSQL NOAA calculations agree within `<= 5` minutes; local mosque congregation times vary, and the app is not a religious ruling. Revoking sharing consent applies immediately on subsequent reads, though previously viewed or screenshotted data cannot be recalled.

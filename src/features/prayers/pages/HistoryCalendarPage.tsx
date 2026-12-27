@@ -1,11 +1,14 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
+import { toast } from 'sonner'
 import { AppShell } from '@/components/layout/AppShell'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ui/states'
 import { fetchMySettings } from '@/features/auth/api'
+import { markDayExcused } from '@/features/prayers/api'
 import { PrayerDayEditor } from '@/features/prayers/components/PrayerDayEditor'
 import {
   formatHumanDate,
@@ -26,12 +29,20 @@ import {
   type PrayerName,
   type PrayerStatus,
 } from '@/features/prayers/domain/prayer-analytics'
-import { usePrayerLogsRange, useSetPrayerStatus } from '@/features/prayers/hooks/usePrayerLogs'
+import {
+  PRAYER_LOGS_QUERY_PREFIX,
+  usePrayerLogsRange,
+  useSetPrayerStatus,
+} from '@/features/prayers/hooks/usePrayerLogs'
+import { usePwa } from '@/features/pwa/pwa-context'
 import { cn } from '@/lib/cn'
+import { toSafeErrorMessage } from '@/lib/errors'
 
 const WEEKDAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 
 export function HistoryCalendarPage() {
+  const qc = useQueryClient()
+  const { isOnline } = usePwa()
   const settingsQuery = useQuery({ queryKey: ['my-settings'], queryFn: fetchMySettings })
   const timeZone = resolveTimeZone(settingsQuery.data?.timezone)
   const today = useMemo(() => getLocalDateInTimeZone(new Date(), timeZone), [timeZone])
@@ -86,6 +97,20 @@ export function HistoryCalendarPage() {
     })
   }
 
+  async function handleMarkDayExcused(overwriteExisting: boolean) {
+    try {
+      const updated = await markDayExcused(activeDate, overwriteExisting)
+      await qc.invalidateQueries({ queryKey: [PRAYER_LOGS_QUERY_PREFIX] })
+      toast.success(
+        updated > 0
+          ? `Marked ${updated} ${updated === 1 ? 'prayer' : 'prayers'} excused`
+          : 'No unlogged prayers needed updating',
+      )
+    } catch (err) {
+      toast.error(toSafeErrorMessage(err))
+    }
+  }
+
   function handleSelectCell(date: LocalDate) {
     if (isFutureLocalDate(date, today)) return
     setSelectedDate(date)
@@ -117,10 +142,30 @@ export function HistoryCalendarPage() {
 
   return (
     <AppShell
-      title="Prayer History"
+      title="Progress & History"
       subtitle={`Review and update past logs (${timeZone})`}
     >
       <div className="space-y-6">
+        <div
+          role="navigation"
+          aria-label="Progress sections"
+          className="inline-flex rounded-[var(--radius-control)] border border-border bg-surface p-1"
+        >
+          <Link
+            to="/calendar"
+            aria-current="page"
+            className="inline-flex min-h-11 items-center rounded-[6px] bg-primary px-3.5 text-xs font-medium text-primary-foreground sm:min-h-9"
+          >
+            History Calendar
+          </Link>
+          <Link
+            to="/analytics"
+            className="inline-flex min-h-11 items-center rounded-[6px] px-3.5 text-xs font-medium text-text-muted hover:bg-surface-subtle hover:text-text sm:min-h-9"
+          >
+            Analytics &amp; Recap
+          </Link>
+        </div>
+
         {logsQuery.isError ? (
           <ErrorState
             title="Couldn't load monthly history"
@@ -153,7 +198,7 @@ export function HistoryCalendarPage() {
                     onClick={() =>
                       setViewMonth((prev) => shiftMonth(prev.year, prev.month, -1))
                     }
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-text-muted transition-colors hover:bg-surface hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] text-text-muted transition-colors hover:bg-surface hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer sm:h-9 sm:min-h-9 sm:w-9 sm:min-w-9"
                   >
                     <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -161,7 +206,7 @@ export function HistoryCalendarPage() {
                     type="button"
                     onClick={handleJumpToday}
                     className={cn(
-                      'inline-flex h-8 items-center rounded-[6px] px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer',
+                      'inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer sm:h-9 sm:min-h-9',
                       isCurrentMonth && activeDate === today
                         ? 'text-text-muted'
                         : 'text-text hover:bg-surface',
@@ -176,7 +221,7 @@ export function HistoryCalendarPage() {
                     onClick={() =>
                       setViewMonth((prev) => shiftMonth(prev.year, prev.month, 1))
                     }
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] text-text-muted transition-colors hover:bg-surface hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer disabled:pointer-events-none disabled:opacity-40"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[6px] text-text-muted transition-colors hover:bg-surface hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer disabled:pointer-events-none disabled:opacity-40 sm:h-9 sm:min-h-9 sm:w-9 sm:min-w-9"
                   >
                     <ChevronRight className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -184,12 +229,12 @@ export function HistoryCalendarPage() {
               </div>
             </CardHeader>
 
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 px-1.5 sm:px-5">
               {logsQuery.isLoading ? (
                 <Skeleton className="h-80 w-full" />
               ) : (
                 <>
-                  <div className="grid grid-cols-7 gap-1 text-center" aria-hidden="true">
+                  <div className="grid grid-cols-7 gap-0.5 text-center sm:gap-1" aria-hidden="true">
                     {WEEKDAY_HEADERS.map((day) => (
                       <div key={day} className="py-1 text-xs font-medium text-text-muted">
                         {day}
@@ -198,7 +243,7 @@ export function HistoryCalendarPage() {
                   </div>
 
                   <div
-                    className="grid grid-cols-7 gap-1 sm:gap-1.5"
+                    className="grid grid-cols-7 gap-0.5 sm:gap-1.5"
                     role="group"
                     aria-label={formatMonthHeading(viewMonth.year, viewMonth.month)}
                   >
@@ -229,7 +274,7 @@ export function HistoryCalendarPage() {
                           aria-pressed={isSelected}
                           onClick={() => handleSelectCell(date)}
                           className={cn(
-                            'flex min-h-[54px] flex-col items-center justify-between rounded-[var(--radius-control)] border p-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring sm:min-h-[62px] sm:p-2',
+                            'flex min-h-[54px] min-w-0 flex-col items-center justify-between rounded-[var(--radius-control)] border px-0.5 py-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-focus-ring sm:min-h-[62px] sm:p-2',
                             future
                               ? 'cursor-not-allowed border-transparent bg-surface-subtle/35 text-text-muted/50'
                               : 'cursor-pointer',
@@ -325,13 +370,15 @@ export function HistoryCalendarPage() {
           </Card>
 
           {/* Selected Date Editor (unified header, no detached card above) */}
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <PrayerDayEditor
               localDate={activeDate}
               summary={selectedSummary}
               isFuture={isFutureLocalDate(activeDate, today)}
               pendingPrayer={pendingPrayer}
               onChangeStatus={handleChangeStatus}
+              onMarkDayExcused={handleMarkDayExcused}
+              isOffline={!isOnline}
               compact
               dateHeading={formatHumanDate(activeDate, {
                 weekday: 'short',

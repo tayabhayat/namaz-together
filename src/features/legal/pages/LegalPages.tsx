@@ -50,18 +50,31 @@ export function PrivacyPolicyPage() {
           </section>
 
           <section className="space-y-1.5">
-            <h2 className="text-sm font-semibold text-text">4. Passwords, exports, and deletion</h2>
+            <h2 className="text-sm font-semibold text-text">4. Push notifications &amp; connected devices</h2>
+            <p>
+              If you choose to enable background prayer notifications, we store your browser&apos;s
+              Web Push subscription endpoint, encryption keys, and a simple device label (such as
+              &ldquo;Android Browser&rdquo; or &ldquo;iPhone / iPad&rdquo;) solely to deliver
+              reminders you configured. Push notifications never expose private missed or excused
+              statuses on your lock screen. Signing out automatically removes the current
+              browser&apos;s subscription, and you can remove any device anytime in Notifications.
+            </p>
+          </section>
+
+          <section className="space-y-1.5">
+            <h2 className="text-sm font-semibold text-text">5. Passwords, exports, and deletion</h2>
             <p>
               Automated email password reset is not enabled in this release because no external
               email service is connected. While signed in, you can change your password anytime in
               Profile &amp; Settings after confirming your current password. You can also export
               your logs as JSON or CSV, or permanently delete your account, which immediately removes
-              your profile, prayer logs, Qaza records, relationships, private photo, and login.
+              your profile, prayer logs, Qaza records, push subscriptions, relationships, private
+              photo, and login.
             </p>
           </section>
 
           <section className="space-y-1.5">
-            <h2 className="text-sm font-semibold text-text">5. Contact</h2>
+            <h2 className="text-sm font-semibold text-text">6. Contact</h2>
             <p>
               For privacy questions or data requests, contact:{' '}
               <span className="font-medium text-text">tayabhayat36@gmail.com</span>.

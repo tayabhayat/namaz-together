@@ -128,3 +128,25 @@ export async function submitReport(targetUsername: string, reason: string): Prom
   return data as string
 }
 
+export interface FriendsFeedItem {
+  username: string
+  display_name: string
+  avatar_path: string | null
+  shared_progress: DirectoryMember['shared_progress']
+}
+
+export async function listFriendsActivityFeed(
+  localDate: LocalDate,
+  limit = 20,
+  offset = 0,
+): Promise<FriendsFeedItem[]> {
+  const supabase = getSupabaseClient()
+  const { data, error } = await supabase.rpc('list_friends_activity_feed', {
+    p_local_date: localDate,
+    p_limit: limit,
+    p_offset: offset,
+  })
+  if (error) throw error
+  return (data ?? []) as unknown as FriendsFeedItem[]
+}
+

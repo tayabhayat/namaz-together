@@ -224,7 +224,7 @@ test('Phase 3 full E2E: dashboard logging, persistence, calendar, analytics, 8 v
 
     // History Calendar page: screenshot + a11y + 8-viewport check
     await page.goto('/calendar', { waitUntil: 'networkidle' })
-    await expect(page.getByRole('heading', { level: 1, name: 'Prayer History' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Progress & History' })).toBeVisible()
     await page.screenshot({
       path: path.join(SCREENSHOT_DIR, 'calendar-light-1440.png'),
       fullPage: true,

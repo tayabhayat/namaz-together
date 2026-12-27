@@ -17,6 +17,7 @@ import { SuspendedPage } from '@/features/auth/pages/SuspendedPage'
 import { UnauthorizedPage } from '@/features/auth/pages/UnauthorizedPage'
 import { NotFoundPage, PrivacyPolicyPage, TermsPage } from '@/features/legal/pages/LegalPages'
 import { DashboardPage } from '@/features/prayers/pages/DashboardPage'
+import { PwaProvider } from '@/features/pwa/PwaProvider'
 import { queryClient } from '@/lib/query-client'
 
 const LazyHistoryCalendarPage = lazy(() =>
@@ -76,6 +77,12 @@ const LazyPrivacySettingsPage = lazy(() =>
 const LazyAdminPage = lazy(() =>
   import('@/features/admin/pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 )
+const LazyMorePage = lazy(() =>
+  import('@/features/more/pages/MorePage').then((m) => ({ default: m.MorePage })),
+)
+const LazyInstallHelpPage = lazy(() =>
+  import('@/features/pwa/pages/InstallHelpPage').then((m) => ({ default: m.InstallHelpPage })),
+)
 
 const DevDesignShowcasePage = import.meta.env.DEV
   ? lazy(() => import('@/features/dev-showcase/DesignShowcasePage'))
@@ -110,7 +117,8 @@ export function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider>
-        <QueryClientProvider client={queryClient}>
+        <PwaProvider>
+          <QueryClientProvider client={queryClient}>
           <AuthProvider>
             <MotionConfig reducedMotion="user">
               <BrowserRouter>
@@ -253,6 +261,22 @@ export function App() {
                     }
                   />
                   <Route
+                    path="/more"
+                    element={
+                      <ProtectedLazy>
+                        <LazyMorePage />
+                      </ProtectedLazy>
+                    }
+                  />
+                  <Route
+                    path="/help"
+                    element={
+                      <ProtectedLazy>
+                        <LazyInstallHelpPage />
+                      </ProtectedLazy>
+                    }
+                  />
+                  <Route
                     path="/admin"
                     element={
                       <RequireActiveMember>
@@ -284,6 +308,7 @@ export function App() {
             </MotionConfig>
           </AuthProvider>
         </QueryClientProvider>
+        </PwaProvider>
       </ThemeProvider>
     </ErrorBoundary>
   )

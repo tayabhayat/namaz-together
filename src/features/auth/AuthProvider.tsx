@@ -99,15 +99,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     clearSensitiveCaches()
     clearPendingInvite()
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration()
+        const sub = await reg?.pushManager?.getSubscription()
+        if (sub && isSupabaseConfigured) {
+          const supabase = getSupabaseClient()
+          await supabase.rpc('revoke_my_push_by_endpoint', { p_endpoint: sub.endpoint })
+          await sub.unsubscribe().catch(() => undefined)
+        }
+        reg?.active?.postMessage({ type: 'CLEAR_USER_CACHES' })
+        navigator.serviceWorker.controller?.postMessage({ type: 'CLEAR_USER_CACHES' })
+      } catch {
+        // Best-effort SW/push cleanup on sign out
+      }
+    }
+    setAccountState(null)
     if (!isSupabaseConfigured) {
       setSession(null)
-      setAccountState(null)
       return
     }
     const supabase = getSupabaseClient()
     await supabase.auth.signOut()
     setSession(null)
-    setAccountState(null)
   }, [])
 
   const value = useMemo(

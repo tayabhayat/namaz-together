@@ -8,7 +8,11 @@ export function Toaster() {
     <SonnerToaster
       theme={resolvedTheme}
       position="bottom-right"
-      closeButton
+      mobileOffset={{
+        bottom: 'calc(4.75rem + env(safe-area-inset-bottom, 0px))',
+        left: '16px',
+        right: '16px',
+      }}
       toastOptions={{
         classNames: {
           toast:

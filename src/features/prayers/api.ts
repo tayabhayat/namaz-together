@@ -47,3 +47,16 @@ export async function clearMyPrayer(input: {
   return Boolean(data)
 }
 
+export async function markDayExcused(
+  localDate: LocalDate,
+  overwriteExisting = false,
+): Promise<number> {
+  const supabase = getSupabaseClient()
+  const { data, error } = await supabase.rpc('mark_day_excused', {
+    p_local_date: localDate,
+    p_overwrite_existing: overwriteExisting,
+  })
+  if (error) throw error
+  return Number(data ?? 0)
+}
+

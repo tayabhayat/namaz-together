@@ -35,14 +35,14 @@ export type Database = {
                   ]
                 },"app_settings": {
                   Row: {
-                    "key": string,"registration_mode": Database["public"]['Enums']["registration_mode"],"updated_at": string,"updated_by": string | null
+                    "circle_progress_v2_enabled": boolean,"friends_feed_enabled": boolean,"key": string,"motivational_features_enabled": boolean,"push_notifications_enabled": boolean,"push_scheduler_enabled": boolean,"pwa_install_prompts_enabled": boolean,"registration_mode": Database["public"]['Enums']["registration_mode"],"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "key": string,"registration_mode"?: Database["public"]['Enums']["registration_mode"],"updated_at"?: string,"updated_by"?: string | null
+                    "circle_progress_v2_enabled"?: boolean,"friends_feed_enabled"?: boolean,"key": string,"motivational_features_enabled"?: boolean,"push_notifications_enabled"?: boolean,"push_scheduler_enabled"?: boolean,"pwa_install_prompts_enabled"?: boolean,"registration_mode"?: Database["public"]['Enums']["registration_mode"],"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "key"?: string,"registration_mode"?: Database["public"]['Enums']["registration_mode"],"updated_at"?: string,"updated_by"?: string | null
+                    "circle_progress_v2_enabled"?: boolean,"friends_feed_enabled"?: boolean,"key"?: string,"motivational_features_enabled"?: boolean,"push_notifications_enabled"?: boolean,"push_scheduler_enabled"?: boolean,"pwa_install_prompts_enabled"?: boolean,"registration_mode"?: Database["public"]['Enums']["registration_mode"],"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     
@@ -117,14 +117,14 @@ isOneToOne: false
                   ]
                 },"circle_invites": {
                   Row: {
-                    "circle_id": string,"created_at": string,"created_by": string | null,"expires_at": string,"id": string,"revoked_at": string | null,"token_hash": string,"used_at": string | null,"used_by": string | null
+                    "circle_id": string,"created_at": string,"created_by": string | null,"expires_at": string,"id": string,"max_uses": number,"revoked_at": string | null,"token_hash": string,"use_count": number,"used_at": string | null,"used_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "circle_id": string,"created_at"?: string,"created_by"?: string | null,"expires_at": string,"id"?: string,"revoked_at"?: string | null,"token_hash": string,"used_at"?: string | null,"used_by"?: string | null
+                    "circle_id": string,"created_at"?: string,"created_by"?: string | null,"expires_at": string,"id"?: string,"max_uses"?: number,"revoked_at"?: string | null,"token_hash": string,"use_count"?: number,"used_at"?: string | null,"used_by"?: string | null
                   }
                   Update: {
-                    "circle_id"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"id"?: string,"revoked_at"?: string | null,"token_hash"?: string,"used_at"?: string | null,"used_by"?: string | null
+                    "circle_id"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"id"?: string,"max_uses"?: number,"revoked_at"?: string | null,"token_hash"?: string,"use_count"?: number,"used_at"?: string | null,"used_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -135,16 +135,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"circle_members": {
+                },"circle_member_invites": {
                   Row: {
-                    "circle_id": string,"joined_at": string,"role": Database["public"]['Enums']["circle_role"],"share_progress": boolean,"user_id": string
+                    "circle_id": string,"created_at": string,"expires_at": string,"id": string,"invitee_id": string,"inviter_id": string,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "circle_id": string,"joined_at"?: string,"role"?: Database["public"]['Enums']["circle_role"],"share_progress"?: boolean,"user_id": string
+                    "circle_id": string,"created_at"?: string,"expires_at"?: string,"id"?: string,"invitee_id": string,"inviter_id": string,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "circle_id"?: string,"joined_at"?: string,"role"?: Database["public"]['Enums']["circle_role"],"share_progress"?: boolean,"user_id"?: string
+                    "circle_id"?: string,"created_at"?: string,"expires_at"?: string,"id"?: string,"invitee_id"?: string,"inviter_id"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "circle_member_invites_circle_id_fkey"
+      columns: ["circle_id"]
+isOneToOne: false
+      referencedRelation: "circles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"circle_members": {
+                  Row: {
+                    "circle_id": string,"joined_at": string,"role": Database["public"]['Enums']["circle_role"],"share_current_streak": boolean,"share_daily_count": boolean,"share_monthly_summary": boolean,"share_prayer_indicators": boolean,"share_progress": boolean,"share_weekly_summary": boolean,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "circle_id": string,"joined_at"?: string,"role"?: Database["public"]['Enums']["circle_role"],"share_current_streak"?: boolean,"share_daily_count"?: boolean,"share_monthly_summary"?: boolean,"share_prayer_indicators"?: boolean,"share_progress"?: boolean,"share_weekly_summary"?: boolean,"user_id": string
+                  }
+                  Update: {
+                    "circle_id"?: string,"joined_at"?: string,"role"?: Database["public"]['Enums']["circle_role"],"share_current_streak"?: boolean,"share_daily_count"?: boolean,"share_monthly_summary"?: boolean,"share_prayer_indicators"?: boolean,"share_progress"?: boolean,"share_weekly_summary"?: boolean,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -203,6 +223,60 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"notification_delivery_logs": {
+                  Row: {
+                    "attempted_at": string,"delivery_status": string,"id": string,"job_id": string,"provider_response_category": string | null,"provider_status_code": number | null,"subscription_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempted_at"?: string,"delivery_status": string,"id"?: string,"job_id": string,"provider_response_category"?: string | null,"provider_status_code"?: number | null,"subscription_id"?: string | null
+                  }
+                  Update: {
+                    "attempted_at"?: string,"delivery_status"?: string,"id"?: string,"job_id"?: string,"provider_response_category"?: string | null,"provider_status_code"?: number | null,"subscription_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_delivery_logs_job_id_fkey"
+      columns: ["job_id"]
+isOneToOne: false
+      referencedRelation: "notification_jobs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_delivery_logs_subscription_id_fkey"
+      columns: ["subscription_id"]
+isOneToOne: false
+      referencedRelation: "push_subscriptions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"notification_jobs": {
+                  Row: {
+                    "attempt_count": number,"claimed_at": string | null,"created_at": string,"deduplication_key": string,"expires_at": string,"id": string,"local_date": string | null,"next_attempt_at": string,"notification_type": string,"payload": NonNullable<Json>,"prayer": Database["public"]['Enums']["prayer_name"] | null,"scheduled_at": string,"sent_at": string | null,"status": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempt_count"?: number,"claimed_at"?: string | null,"created_at"?: string,"deduplication_key": string,"expires_at": string,"id"?: string,"local_date"?: string | null,"next_attempt_at"?: string,"notification_type": string,"payload"?: NonNullable<Json>,"prayer"?: Database["public"]['Enums']["prayer_name"] | null,"scheduled_at": string,"sent_at"?: string | null,"status"?: string,"user_id": string
+                  }
+                  Update: {
+                    "attempt_count"?: number,"claimed_at"?: string | null,"created_at"?: string,"deduplication_key"?: string,"expires_at"?: string,"id"?: string,"local_date"?: string | null,"next_attempt_at"?: string,"notification_type"?: string,"payload"?: NonNullable<Json>,"prayer"?: Database["public"]['Enums']["prayer_name"] | null,"scheduled_at"?: string,"sent_at"?: string | null,"status"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"notification_preferences": {
+                  Row: {
+                    "celebrations_enabled": boolean,"community_enabled": boolean,"daily_logging_reminder_enabled": boolean,"daily_logging_reminder_hour": number,"follow_up_enabled": boolean,"follow_up_minutes": number,"jobs_computed_through": string | null,"milestones_enabled": boolean,"offset_minutes": number,"prayers": NonNullable<Json>,"push_enabled": boolean,"quiet_hours_enabled": boolean,"quiet_hours_end": number,"quiet_hours_start": number,"updated_at": string,"user_id": string,"weekly_recap_enabled": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "celebrations_enabled"?: boolean,"community_enabled"?: boolean,"daily_logging_reminder_enabled"?: boolean,"daily_logging_reminder_hour"?: number,"follow_up_enabled"?: boolean,"follow_up_minutes"?: number,"jobs_computed_through"?: string | null,"milestones_enabled"?: boolean,"offset_minutes"?: number,"prayers"?: NonNullable<Json>,"push_enabled"?: boolean,"quiet_hours_enabled"?: boolean,"quiet_hours_end"?: number,"quiet_hours_start"?: number,"updated_at"?: string,"user_id": string,"weekly_recap_enabled"?: boolean
+                  }
+                  Update: {
+                    "celebrations_enabled"?: boolean,"community_enabled"?: boolean,"daily_logging_reminder_enabled"?: boolean,"daily_logging_reminder_hour"?: number,"follow_up_enabled"?: boolean,"follow_up_minutes"?: number,"jobs_computed_through"?: string | null,"milestones_enabled"?: boolean,"offset_minutes"?: number,"prayers"?: NonNullable<Json>,"push_enabled"?: boolean,"quiet_hours_enabled"?: boolean,"quiet_hours_end"?: number,"quiet_hours_start"?: number,"updated_at"?: string,"user_id"?: string,"weekly_recap_enabled"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"notifications": {
                   Row: {
                     "body": string,"created_at": string,"id": string,"kind": string,"link_path": string | null,"read_at": string | null,"title": string,"user_id": string
@@ -255,6 +329,20 @@ isOneToOne: false
                   }
                   Update: {
                     "avatar_path"?: string | null,"created_at"?: string,"display_name"?: string,"onboarding_completed_at"?: string | null,"terms_accepted_at"?: string | null,"updated_at"?: string,"user_id"?: string,"username"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"push_subscriptions": {
+                  Row: {
+                    "auth": string,"created_at": string,"device_label": string,"endpoint": string,"id": string,"last_success_at": string | null,"p256dh": string,"revoked_at": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth": string,"created_at"?: string,"device_label"?: string,"endpoint": string,"id"?: string,"last_success_at"?: string | null,"p256dh": string,"revoked_at"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "auth"?: string,"created_at"?: string,"device_label"?: string,"endpoint"?: string,"id"?: string,"last_success_at"?: string | null,"p256dh"?: string,"revoked_at"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -325,6 +413,20 @@ isOneToOne: false
                   }
                   Update: {
                     "created_at"?: string,"id"?: string,"reason"?: string,"reporter_id"?: string | null,"resolution_note"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["report_status"],"target_user_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"user_milestones": {
+                  Row: {
+                    "achieved_at": string,"id": string,"milestone_key": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "achieved_at"?: string,"id"?: string,"milestone_key": string,"user_id": string
+                  }
+                  Update: {
+                    "achieved_at"?: string,"id"?: string,"milestone_key"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -404,6 +506,9 @@ isOneToOne: false
 "admin_revoke_registration_invite":
 { Args: { "p_invite_id": string }; Returns: boolean
                            },
+"admin_set_feature_flags":
+{ Args: { "p_circle_progress_v2_enabled"?: boolean,"p_friends_feed_enabled"?: boolean,"p_motivational_features_enabled"?: boolean,"p_push_notifications_enabled"?: boolean,"p_push_scheduler_enabled"?: boolean,"p_pwa_install_prompts_enabled"?: boolean }; Returns: Json
+                           },
 "admin_set_membership_status":
 { Args: { "p_status": Database["public"]['Enums']["membership_status"],"p_target_user_id": string }; Returns: Database["public"]['Enums']["membership_status"]
                            },
@@ -413,6 +518,30 @@ isOneToOne: false
 "block_member":
 { Args: { "p_username": string }; Returns: boolean
                            },
+"claim_due_notification_jobs_srv":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempt_count": number,
+"claimed_at": string | null,
+"created_at": string,
+"deduplication_key": string,
+"expires_at": string,
+"id": string,
+"local_date": string | null,
+"next_attempt_at": string,
+"notification_type": string,
+"payload": NonNullable<Json>,
+"prayer": Database["public"]['Enums']["prayer_name"] | null,
+"scheduled_at": string,
+"sent_at": string | null,
+"status": string,
+"user_id": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "notification_jobs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "clear_my_prayer":
 { Args: { "p_local_date": string,"p_prayer": Database["public"]['Enums']["prayer_name"] }; Returns: boolean
                            },
@@ -437,10 +566,16 @@ isOneToOne: false
 "follow_member":
 { Args: { "p_username": string }; Returns: boolean
                            },
+"get_feature_flags":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "get_member_profile":
 { Args: { "p_local_date": string,"p_username": string }; Returns: Json
                            },
 "get_my_account_state":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"get_my_notification_preferences":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "get_my_server_prayer_times":
@@ -452,11 +587,17 @@ isOneToOne: false
 "issue_circle_invite":
 { Args: { "p_circle_id": string,"p_expires_in_hours"?: number }; Returns: Json
                            },
+"issue_circle_invite_v2":
+{ Args: { "p_circle_id": string,"p_expires_in_hours"?: number,"p_max_uses"?: number }; Returns: Json
+                           },
 "issue_registration_invite":
 { Args: { "p_expires_in_hours"?: number }; Returns: Json
                            },
 "join_challenge":
 { Args: { "p_challenge_id": string }; Returns: boolean
+                           },
+"join_circle_with_invite_v2":
+{ Args: { "p_share_current_streak"?: boolean,"p_share_daily_count"?: boolean,"p_share_monthly_summary"?: boolean,"p_share_prayer_indicators"?: boolean,"p_share_weekly_summary"?: boolean,"p_token": string }; Returns: Json
                            },
 "join_open_registration":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -490,6 +631,9 @@ isOneToOne: false
               "avatar_path": string,"display_name": string,"is_following": boolean,"shared_progress": Json,"username": string
             }[]
                            },
+"list_friends_activity_feed":
+{ Args: { "p_limit"?: number,"p_local_date": string,"p_offset"?: number }; Returns: Json
+                           },
 "list_my_blocks":
 { Args: Record<PropertyKey, never>; Returns: {
               "blocked_at": string,"display_name": string,"username": string
@@ -503,6 +647,16 @@ isOneToOne: false
 "list_my_following":
 { Args: { "p_local_date": string }; Returns: {
               "avatar_path": string,"display_name": string,"shared_progress": Json,"username": string
+            }[]
+                           },
+"list_my_milestones":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "achieved_at": string,"milestone_key": string
+            }[]
+                           },
+"list_my_pending_circle_invites":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "circle_description": string,"circle_id": string,"circle_name": string,"created_at": string,"expires_at": string,"id": string,"inviter_display_name": string,"inviter_username": string
             }[]
                            },
 "list_my_prayers":
@@ -521,6 +675,11 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"list_my_push_devices":
+{ Args: { "p_current_endpoint"?: string }; Returns: {
+              "created_at": string,"device_label": string,"id": string,"is_current": boolean,"last_success_at": string
+            }[]
+                           },
 "list_my_received_reactions":
 { Args: { "p_limit"?: number }; Returns: {
               "created_at": string,"id": string,"kind": Database["public"]['Enums']["reaction_kind"],"local_date": string,"sender_display_name": string,"sender_username": string
@@ -532,8 +691,17 @@ isOneToOne: false
 "mark_all_notifications_read":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"mark_day_excused":
+{ Args: { "p_local_date": string,"p_overwrite_existing"?: boolean }; Returns: number
+                           },
 "mark_notification_read":
 { Args: { "p_notification_id": string }; Returns: boolean
+                           },
+"recalculate_my_push_jobs":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"record_my_milestones":
+{ Args: { "p_keys": (string)[] }; Returns: (string)[]
                            },
 "redeem_registration_invite":
 { Args: { "p_token": string }; Returns: Json
@@ -541,17 +709,35 @@ isOneToOne: false
 "register_and_activate_account":
 { Args: { "p_calculation_method"?: Database["public"]['Enums']["calculation_method"],"p_city"?: string,"p_city_lat"?: number,"p_city_lng"?: number,"p_display_name"?: string,"p_madhab"?: Database["public"]['Enums']["madhab"],"p_terms_accepted"?: boolean,"p_timezone"?: string }; Returns: Json
                            },
+"register_push_subscription":
+{ Args: { "p_auth": string,"p_device_label"?: string,"p_endpoint": string,"p_p256dh": string }; Returns: string
+                           },
 "request_account_deletion":
 { Args: { "p_delete_owned_circles"?: boolean }; Returns: Json
                            },
+"respond_circle_member_invite":
+{ Args: { "p_accept": boolean,"p_invite_id": string,"p_share_current_streak"?: boolean,"p_share_daily_count"?: boolean,"p_share_monthly_summary"?: boolean,"p_share_prayer_indicators"?: boolean,"p_share_weekly_summary"?: boolean }; Returns: Json
+                           },
 "revoke_circle_invite":
 { Args: { "p_invite_id": string }; Returns: boolean
+                           },
+"revoke_my_push_by_endpoint":
+{ Args: { "p_endpoint": string }; Returns: boolean
+                           },
+"revoke_push_subscription":
+{ Args: { "p_subscription_id": string }; Returns: boolean
+                           },
+"send_circle_member_invite":
+{ Args: { "p_circle_id": string,"p_target_username": string }; Returns: string
                            },
 "send_reaction":
 { Args: { "p_kind": Database["public"]['Enums']["reaction_kind"],"p_local_date": string,"p_recipient_username": string }; Returns: boolean
                            },
 "set_my_circle_sharing":
 { Args: { "p_circle_id": string,"p_share_progress": boolean }; Returns: boolean
+                           },
+"set_my_circle_sharing_v2":
+{ Args: { "p_circle_id": string,"p_share_current_streak"?: boolean,"p_share_daily_count"?: boolean,"p_share_monthly_summary"?: boolean,"p_share_prayer_indicators"?: boolean,"p_share_weekly_summary"?: boolean }; Returns: Json
                            },
 "set_my_privacy":
 { Args: { "p_directory_visible": boolean,"p_share_current_streak": boolean,"p_share_daily_count": boolean,"p_share_monthly_summary": boolean,"p_share_prayer_indicators": boolean,"p_share_weekly_summary": boolean }; Returns: {
@@ -604,6 +790,9 @@ isOneToOne: false
                            },
 "update_circle":
 { Args: { "p_circle_id": string,"p_description"?: string,"p_name": string }; Returns: boolean
+                           },
+"update_my_notification_preferences":
+{ Args: { "p_celebrations_enabled"?: boolean,"p_community_enabled"?: boolean,"p_daily_logging_reminder_enabled"?: boolean,"p_daily_logging_reminder_hour"?: number,"p_follow_up_enabled"?: boolean,"p_follow_up_minutes"?: number,"p_milestones_enabled"?: boolean,"p_offset_minutes"?: number,"p_prayers"?: Json,"p_push_enabled"?: boolean,"p_quiet_hours_enabled"?: boolean,"p_quiet_hours_end"?: number,"p_quiet_hours_start"?: number,"p_weekly_recap_enabled"?: boolean }; Returns: Json
                            },
 "upsert_my_prayer":
 { Args: { "p_local_date": string,"p_prayer": Database["public"]['Enums']["prayer_name"],"p_status": Database["public"]['Enums']["prayer_status"] }; Returns: {

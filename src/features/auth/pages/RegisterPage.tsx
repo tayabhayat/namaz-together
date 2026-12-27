@@ -198,7 +198,7 @@ export function RegisterPage() {
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pr-11"
+                  className="pr-12"
                   aria-invalid={Boolean(fieldErrors.password)}
                   aria-describedby={
                     fieldErrors.password ? 'register-password-error' : 'register-password-hint'
@@ -209,7 +209,7 @@ export function RegisterPage() {
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                   aria-pressed={showPassword}
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute inset-y-0 right-1 my-auto inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
+                  className="absolute inset-y-0 right-0 my-auto inline-flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-focus-ring cursor-pointer"
                 >
                   {showPassword ? (
                     <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -221,14 +221,14 @@ export function RegisterPage() {
             </FormField>
 
             <div className="space-y-1.5 pt-1">
-              <label className="flex cursor-pointer items-start gap-2.5 text-xs text-text">
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-xs text-text">
                 <input
                   id="register-accept-terms"
                   type="checkbox"
                   checked={acceptTerms}
                   onChange={(e) => setAcceptTerms(e.target.checked)}
                   aria-invalid={Boolean(fieldErrors.acceptTerms)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-border-strong accent-primary focus-visible:outline-2 focus-visible:outline-focus-ring"
+                  className="relative h-4 w-4 shrink-0 rounded border-border-strong accent-primary after:absolute after:-inset-3.5 after:content-[''] focus-visible:outline-2 focus-visible:outline-focus-ring"
                 />
                 <span className="leading-relaxed text-text-muted">
                   I agree to the{' '}

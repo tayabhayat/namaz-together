@@ -1,4 +1,5 @@
 import type { MembershipStatus, RegistrationMode } from '@/features/auth/types'
+import type { AppFeatureFlags } from '@/features/pwa/feature-flags'
 import { getSupabaseClient } from '@/lib/supabase'
 
 export interface AdminMetrics {
@@ -167,5 +168,21 @@ export async function adminListAuditLogs(): Promise<AdminAuditRow[]> {
   const { data, error } = await supabase.rpc('admin_list_audit_logs', { p_limit: 30 })
   if (error) throw error
   return (data ?? []) as unknown as AdminAuditRow[]
+}
+
+export async function adminSetFeatureFlags(
+  flags: Partial<AppFeatureFlags>,
+): Promise<AppFeatureFlags> {
+  const supabase = getSupabaseClient()
+  const { data, error } = await supabase.rpc('admin_set_feature_flags', {
+    p_pwa_install_prompts_enabled: flags.pwa_install_prompts_enabled ?? undefined,
+    p_push_notifications_enabled: flags.push_notifications_enabled ?? undefined,
+    p_push_scheduler_enabled: flags.push_scheduler_enabled ?? undefined,
+    p_circle_progress_v2_enabled: flags.circle_progress_v2_enabled ?? undefined,
+    p_friends_feed_enabled: flags.friends_feed_enabled ?? undefined,
+    p_motivational_features_enabled: flags.motivational_features_enabled ?? undefined,
+  })
+  if (error) throw error
+  return data as unknown as AppFeatureFlags
 }
 
