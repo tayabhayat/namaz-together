@@ -96,16 +96,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (options?: { localOnly?: boolean }) => {
     clearSensitiveCaches()
     clearPendingInvite()
+    const localOnly = Boolean(options?.localOnly)
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
       try {
         const reg = await navigator.serviceWorker.getRegistration()
         const sub = await reg?.pushManager?.getSubscription()
-        if (sub && isSupabaseConfigured) {
-          const supabase = getSupabaseClient()
-          await supabase.rpc('revoke_my_push_by_endpoint', { p_endpoint: sub.endpoint })
+        if (sub) {
+          if (!localOnly && isSupabaseConfigured) {
+            const supabase = getSupabaseClient()
+            await supabase.rpc('revoke_my_push_by_endpoint', { p_endpoint: sub.endpoint })
+          }
           await sub.unsubscribe().catch(() => undefined)
         }
         reg?.active?.postMessage({ type: 'CLEAR_USER_CACHES' })
@@ -120,7 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     const supabase = getSupabaseClient()
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: localOnly ? 'local' : 'global' })
     setSession(null)
   }, [])
 

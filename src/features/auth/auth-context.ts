@@ -8,7 +8,7 @@ export interface AuthContextValue {
   accountState: AccountState | null
   isLoading: boolean
   refreshAccountState: () => Promise<AccountState | null>
-  signOut: () => Promise<void>
+  signOut: (options?: { localOnly?: boolean }) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

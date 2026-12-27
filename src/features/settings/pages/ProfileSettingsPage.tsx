@@ -296,7 +296,7 @@ export function ProfileSettingsPage() {
       }
 
       clearSensitiveCaches()
-      await signOut()
+      await signOut({ localOnly: true })
       toast.success('Your account and data have been removed.')
       navigate('/login', { replace: true })
     } catch (err) {
