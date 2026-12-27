@@ -41,6 +41,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
   })
 
   const refreshingRef = useRef(false)
+  const updateRequestedRef = useRef(false)
   const isIos = useMemo(detectIos, [])
 
   useEffect(() => {
@@ -82,7 +83,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
     let active = true
 
     const handleControllerChange = () => {
-      if (refreshingRef.current) return
+      if (!updateRequestedRef.current || refreshingRef.current) return
       refreshingRef.current = true
       window.location.reload()
     }
@@ -139,6 +140,7 @@ export function PwaProvider({ children }: { children: ReactNode }) {
   const applyUpdate = useCallback(() => {
     const waiting = swRegistration?.waiting
     if (!waiting) return
+    updateRequestedRef.current = true
     waiting.postMessage({ type: 'SKIP_WAITING' })
   }, [swRegistration])
 
