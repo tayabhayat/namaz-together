@@ -18,12 +18,16 @@ test.describe('V2 production smoke', () => {
     test.setTimeout(180_000)
 
     const consoleErrors: string[] = []
+    const httpErrors: string[] = []
     const scriptBodies: string[] = []
     page.on('console', (msg) => {
       if (msg.type() === 'error') consoleErrors.push(msg.text())
     })
     page.on('pageerror', (err) => consoleErrors.push(err.message))
     page.on('response', (res) => {
+      if (res.status() >= 400) {
+        httpErrors.push(`${res.status()} ${res.request().method()} ${res.url()}`)
+      }
       if (res.url().endsWith('.js')) {
         void res
           .text()
@@ -110,7 +114,10 @@ test.describe('V2 production smoke', () => {
     await page.getByRole('button', { name: /Permanently delete/i }).click()
     await page.waitForURL('**/login', { timeout: 60_000 })
 
-    expect(consoleErrors.filter((e) => !/favicon|manifest/i.test(e))).toEqual([])
+    expect(
+      consoleErrors.filter((e) => !/favicon|manifest/i.test(e)),
+      `HTTP errors: ${httpErrors.join(' | ')}`,
+    ).toEqual([])
 
     // Export the account email so the operator can confirm cleanup
     test.info().annotations.push({ type: 'synthetic-account-deleted', description: email })

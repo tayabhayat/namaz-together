@@ -118,12 +118,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     setAccountState(null)
-    if (!isSupabaseConfigured) {
+    if (!isSupabaseConfigured || localOnly) {
+      lastUserIdRef.current = null
+      if (typeof window !== 'undefined') {
+        try {
+          for (const key of Object.keys(window.localStorage)) {
+            if (key.startsWith('sb-')) window.localStorage.removeItem(key)
+          }
+          for (const key of Object.keys(window.sessionStorage)) {
+            if (key.startsWith('sb-')) window.sessionStorage.removeItem(key)
+          }
+        } catch {
+          // Ignore storage access errors
+        }
+      }
       setSession(null)
       return
     }
     const supabase = getSupabaseClient()
-    await supabase.auth.signOut({ scope: localOnly ? 'local' : 'global' })
+    await supabase.auth.signOut()
     setSession(null)
   }, [])
 
